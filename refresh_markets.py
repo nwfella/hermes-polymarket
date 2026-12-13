@@ -14,7 +14,7 @@ What it keeps:
   * at most N per (asset, direction, expiry), so the page stays readable
 
 Schema written per entry (matches what index.html reads):
-  id, title, asset, threshold, direction, noToken, resolveIso, resolveStr
+  id, title, asset, threshold, direction, volume, noToken, resolveIso, resolveStr
 `resolveIso` is the market's end date; index.html drops entries whose
 resolveIso has passed, so a stale list degrades honestly instead of lying.
 
@@ -135,12 +135,17 @@ def classify(ev_title, m):
     end = str(m.get("endDateIso") or m.get("endDate") or "")[:10]
     if not end:
         return None
+    try:
+        vol = float(m.get("volume") or 0)
+    except (TypeError, ValueError):
+        vol = 0.0
     return {
         "question": q,
         "asset": asset,
         "threshold": strike,
         "direction": direction,
         "end": end,
+        "volume": int(vol),
         "slug": m.get("slug", ""),
     }
 
@@ -159,8 +164,9 @@ def section(label, entries, priced):
     for e in entries:
         mid = priced[e["noToken"]]
         lines.append(
-            "  { id: '%s', title: '%s', asset: '%s', threshold: %s, direction: '%s',"
-            % (e["id"], e["title"].replace("'", "\\'"), e["asset"], e["threshold"], e["direction"])
+            "  { id: '%s', title: '%s', asset: '%s', threshold: %s, direction: '%s', volume: %d,"
+            % (e["id"], e["title"].replace("'", "\\'"), e["asset"], e["threshold"],
+               e["direction"], e["volume"])
         )
         lines.append(
             "    noToken: '%s', resolveIso: '%s', resolveStr: '%s' },  // No mid %.3f"
