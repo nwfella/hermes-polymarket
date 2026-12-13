@@ -436,7 +436,11 @@ const POSITIONS = [
     category: 'F1',
     shares: 28.57,
     entryPrice: 0.035,
-    resolveStr: 'Resolves Dec 6',
+    // Settled 2026-12: Antonelli won the title, Verstappen finished 2nd (341 pts).
+    // Market resolved No (prices ["0","1"]); CLOB delists the token, so fetch 404s.
+    resolved: true,
+    finalPrice: 0,
+    resolveStr: 'Settled No · Dec 2026',
     tokenId: '1253784411034901624384838438079744067552854611268416006133878658719743556218',
   },
   {
@@ -445,7 +449,10 @@ const POSITIONS = [
     category: 'F1',
     shares: 33.33,
     entryPrice: 0.03,
-    resolveStr: 'Resolves Dec 6',
+    // Settled 2026-12: Piastri finished 7th (200 pts). Market resolved No.
+    resolved: true,
+    finalPrice: 0,
+    resolveStr: 'Settled No · Dec 2026',
     tokenId: '45035925547723382374916856041538026483546248029152755914741212781718674476988',
   },
 ];
@@ -525,9 +532,10 @@ function renderCard(pos, currentPrice) {
         <span class="price-value">${(pos.entryPrice * 100).toFixed(1)}¢</span>
       </div>
       <div class="price-row">
-        <span class="price-label">Current Price</span>
+        <span class="price-label">${pos.resolved ? 'Settled Price' : 'Current Price'}</span>
         <span class="price-value ${priceColor}">${(currentPrice * 100).toFixed(1)}¢</span>
       </div>
+      ${pos.resolved ? `<div class="price-row"><span class="price-label">Status</span><span class="price-value down">Resolved No — lost</span></div>` : ''}
       <div class="price-row">
         <span class="price-label">Shares</span>
         <span class="price-value">${sharesDisplay}</span>
@@ -564,12 +572,14 @@ async function refreshPortfolio() {
 
     for (const pos of POSITIONS) {
       try {
-        const currentPrice = await fetchPrice(pos.tokenId);
+        // Settled positions have no CLOB token left (it 404s after resolution),
+        // so use the recorded payout instead of a network fetch.
+        const currentPrice = pos.resolved ? pos.finalPrice : await fetchPrice(pos.tokenId);
         const cost = pos.shares * pos.entryPrice;
         const value = pos.shares * currentPrice;
         totalCost += cost;
         totalValue += value;
-        if (pos.shares > 0) filledCount++;
+        if (pos.shares > 0 && !pos.resolved) filledCount++;
         LIVE_PRICES[pos.id] = currentPrice;
         cardsHtml += renderCard(pos, currentPrice);
       } catch (e) {
@@ -625,20 +635,28 @@ async function refreshPortfolio() {
 function renderPortfolioAlert() {
   const el = document.getElementById('pfAlert');
   if (!el) return;
-  const dead = POSITIONS.filter(p => p.shares > 0 && LIVE_PRICES[p.id] != null
+  const settled = POSITIONS.filter(p => p.resolved);
+  const dead = POSITIONS.filter(p => !p.resolved && p.shares > 0 && LIVE_PRICES[p.id] != null
                                      && p.shares * LIVE_PRICES[p.id] < 0.1 * p.shares * p.entryPrice);
-  if (dead.length === 0) { el.style.display = 'none'; el.innerHTML = ''; return; }
-  const parts = dead.map(p => {
-    const px = LIVE_PRICES[p.id];
-    const pnl = p.shares * (px - p.entryPrice);
-    // "Max Verstappen → F1 Champion 2026" reads better as just the driver
-    const who = p.title.includes('→') ? p.title.split('→')[0].trim() : p.title;
-    return `<strong>${who}</strong> ${(px * 100).toFixed(2)}¢ `
-         + `(${pnl >= 0 ? '+' : '−'}$${Math.abs(pnl).toFixed(2)})`;
-  });
+  if (dead.length === 0 && settled.length === 0) { el.style.display = 'none'; el.innerHTML = ''; return; }
+  const parts = [];
+  if (settled.length) {
+    const lost = settled.reduce((s, p) => s + p.shares * (p.entryPrice - (p.finalPrice || 0)), 0);
+    const who = settled.map(p => p.title.includes('→') ? p.title.split('→')[0].trim() : p.title).join(' + ');
+    parts.push(`✅ <strong>Settled:</strong> ${who} expired worthless — realised loss $${lost.toFixed(2)}.`);
+  }
+  if (dead.length) {
+    const who = dead.map(p => {
+      const px = LIVE_PRICES[p.id];
+      const pnl = p.shares * (px - p.entryPrice);
+      const name = p.title.includes('→') ? p.title.split('→')[0].trim() : p.title;
+      return `<strong>${name}</strong> ${(px * 100).toFixed(2)}¢ (${pnl >= 0 ? '+' : '−'}$${Math.abs(pnl).toFixed(2)})`;
+    });
+    parts.push(`⚡ <strong>Written off:</strong> ${who.join(' · ')} — the market has priced these out. `
+             + `Salvage value: $${dead.reduce((s, p) => s + p.shares * LIVE_PRICES[p.id], 0).toFixed(2)}.`);
+  }
   el.style.display = '';
-  el.innerHTML = `⚡ <strong>Written off:</strong> ${parts.join(' · ')} — the market has priced these out. `
-               + `Salvage value: $${dead.reduce((s, p) => s + p.shares * LIVE_PRICES[p.id], 0).toFixed(2)}.`;
+  el.innerHTML = parts.join(' ');
 }
 
 // Live prices from the last portfolio fetch, keyed by position id.
