@@ -342,109 +342,91 @@ const SEARCH_TERMS = []; // unused
 // DO NOT hand-edit the block between the markers: run refresh_markets.py, which
 // regenerates it from the live API (the browser cannot: Gamma is CORS-blocked).
 // __KNOWN_MARKETS_START__
-// Hardcoded snapshot of live Polymarket markets — refreshed 2026-12-15 by
+// Hardcoded snapshot of live Polymarket markets — refreshed 2026-12-18 by
 // refresh_markets.py (the browser cannot discover markets: Gamma is CORS-blocked
 // and only the CLOB endpoint is reachable). Entries past their resolveIso are
 // dropped at render time, so this list degrades honestly.
-const KNOWN_MARKETS_REFRESHED = '2026-12-15';
+const KNOWN_MARKETS_REFRESHED = '2026-12-18';
 const KNOWN_MARKETS = [
-  // === Dec 15 (resolves in 0d) ===
-  { id: 'btc-above-46000-2026-12-15', title: 'BTC > $46,000 · Dec 15', asset: 'btc', threshold: 46000, direction: 'above', volume: 179289,
-    noToken: '468643632792154881102582749683506891326912428138981464944826879272411987969', resolveIso: '2026-12-15', resolveStr: 'Dec 15' },  // No mid 0.955
+  // === Dec 19 (resolves in 1d) ===
+  { id: 'btc-above-48000-2026-12-19', title: 'BTC > $48,000 · Dec 19', asset: 'btc', threshold: 48000, direction: 'above', volume: 61052,
+    noToken: '731131017656249663103839284741887088980935251386393884758274575218660868097', resolveIso: '2026-12-19', resolveStr: 'Dec 19' },  // No mid 0.978
+  { id: 'btc-above-50000-2026-12-19', title: 'BTC > $50,000 · Dec 19', asset: 'btc', threshold: 50000, direction: 'above', volume: 21381,
+    noToken: '901458191912760893708314188536762137115510395228932990730326190019642916865', resolveIso: '2026-12-19', resolveStr: 'Dec 19' },  // No mid 0.993
+  { id: 'eth-above-1600-2026-12-19', title: 'ETH > $1,600 · Dec 19', asset: 'eth', threshold: 1600, direction: 'above', volume: 23575,
+    noToken: '708029775398971255346136952709808571280902596888028538973136186040924504065', resolveIso: '2026-12-19', resolveStr: 'Dec 19' },  // No mid 0.960
+  { id: 'eth-above-1650-2026-12-19', title: 'ETH > $1,650 · Dec 19', asset: 'eth', threshold: 1650, direction: 'above', volume: 1887,
+    noToken: '874763582038572393626507146682867814793449686602965840835309466307539238913', resolveIso: '2026-12-19', resolveStr: 'Dec 19' },  // No mid 0.987
+  { id: 'eth-dip-1350-2026-12-19', title: 'ETH dip to $1,350 · Dec 19', asset: 'eth', threshold: 1350, direction: 'dip', volume: 7574,
+    noToken: '842474075687862352606391355646242902121028354314169216082909752792291737601', resolveIso: '2026-12-19', resolveStr: 'Dec 19' },  // No mid 0.995
+  { id: 'eth-dip-1400-2026-12-19', title: 'ETH dip to $1,400 · Dec 19', asset: 'eth', threshold: 1400, direction: 'dip', volume: 8260,
+    noToken: '784312034820751858237293819506091748863003541022380290932542876986661404673', resolveIso: '2026-12-19', resolveStr: 'Dec 19' },  // No mid 0.994
+  { id: 'sol-above-60-2026-12-19', title: 'SOL > $60 · Dec 19', asset: 'sol', threshold: 60, direction: 'above', volume: 3040,
+    noToken: '856867596267543385695064281571622585299507540472726329462155912043615485953', resolveIso: '2026-12-19', resolveStr: 'Dec 19' },  // No mid 0.934
+  { id: 'sol-above-65-2026-12-19', title: 'SOL > $65 · Dec 19', asset: 'sol', threshold: 65, direction: 'above', volume: 4489,
+    noToken: '556552361614671301621024043211074727492375938659530076047776102725575507969', resolveIso: '2026-12-19', resolveStr: 'Dec 19' },  // No mid 0.994
 
-  // === Dec 16 (resolves in 1d) ===
-  { id: 'btc-above-48000-2026-12-16', title: 'BTC > $48,000 · Dec 16', asset: 'btc', threshold: 48000, direction: 'above', volume: 40552,
-    noToken: '852796771600594029031152594671360250262651818285731896778605913175243096065', resolveIso: '2026-12-16', resolveStr: 'Dec 16' },  // No mid 0.945
-  { id: 'btc-above-50000-2026-12-16', title: 'BTC > $50,000 · Dec 16', asset: 'btc', threshold: 50000, direction: 'above', volume: 28525,
-    noToken: '497358601786207797397928802771910585203879778795959039590266490901875392513', resolveIso: '2026-12-16', resolveStr: 'Dec 16' },  // No mid 0.991
-  { id: 'eth-above-1500-2026-12-16', title: 'ETH > $1,500 · Dec 16', asset: 'eth', threshold: 1500, direction: 'above', volume: 3118,
-    noToken: '799222357004853989436114286465534263768214427543312256189588105807647473665', resolveIso: '2026-12-16', resolveStr: 'Dec 16' },  // No mid 0.983
-  { id: 'eth-above-1550-2026-12-16', title: 'ETH > $1,550 · Dec 16', asset: 'eth', threshold: 1550, direction: 'above', volume: 283,
-    noToken: '475451228215972176131076722457397026353265313723758129130125609993496428545', resolveIso: '2026-12-16', resolveStr: 'Dec 16' },  // No mid 0.993
-  { id: 'eth-dip-1150-2026-12-16', title: 'ETH dip to $1,150 · Dec 16', asset: 'eth', threshold: 1150, direction: 'dip', volume: 1203,
-    noToken: '886460608700814710710262902531381907084621175923750000169732486385473945601', resolveIso: '2026-12-16', resolveStr: 'Dec 16' },  // No mid 0.987
-  { id: 'eth-dip-1250-2026-12-16', title: 'ETH dip to $1,250 · Dec 16', asset: 'eth', threshold: 1250, direction: 'dip', volume: 4553,
-    noToken: '542190658862673474737719318046737184561743696634921917485414785447150747649', resolveIso: '2026-12-16', resolveStr: 'Dec 16' },  // No mid 0.977
-  { id: 'sol-above-60-2026-12-16', title: 'SOL > $60 · Dec 16', asset: 'sol', threshold: 60, direction: 'above', volume: 1381,
-    noToken: '847177286715307845182522098438943297512499800766305228789225812964275126273', resolveIso: '2026-12-16', resolveStr: 'Dec 16' },  // No mid 0.963
-  { id: 'sol-above-65-2026-12-16', title: 'SOL > $65 · Dec 16', asset: 'sol', threshold: 65, direction: 'above', volume: 54,
-    noToken: '769292470376153522971692085348534620711017341675569931110901453650342707201', resolveIso: '2026-12-16', resolveStr: 'Dec 16' },  // No mid 0.992
+  // === Dec 20 (resolves in 2d) ===
+  { id: 'btc-above-48000-2026-12-20', title: 'BTC > $48,000 · Dec 20', asset: 'btc', threshold: 48000, direction: 'above', volume: 45600,
+    noToken: '571011262599970830380544239300069609561712454572387649187515731448365580289', resolveIso: '2026-12-20', resolveStr: 'Dec 20' },  // No mid 0.959
+  { id: 'btc-above-50000-2026-12-20', title: 'BTC > $50,000 · Dec 20', asset: 'btc', threshold: 50000, direction: 'above', volume: 14232,
+    noToken: '695674911764833542716140135910552718459964929998342468374764863713376731137', resolveIso: '2026-12-20', resolveStr: 'Dec 20' },  // No mid 0.992
+  { id: 'eth-above-1600-2026-12-20', title: 'ETH > $1,600 · Dec 20', asset: 'eth', threshold: 1600, direction: 'above', volume: 34924,
+    noToken: '537638351171850062290566751025828265701818558370295031605356361339763687425', resolveIso: '2026-12-20', resolveStr: 'Dec 20' },  // No mid 0.940
+  { id: 'eth-above-1700-2026-12-20', title: 'ETH > $1,700 · Dec 20', asset: 'eth', threshold: 1700, direction: 'above', volume: 4855,
+    noToken: '497960970007984975818576941249336609102026527685770876192056795650544631809', resolveIso: '2026-12-20', resolveStr: 'Dec 20' },  // No mid 0.989
+  { id: 'sol-above-65-2026-12-20', title: 'SOL > $65 · Dec 20', asset: 'sol', threshold: 65, direction: 'above', volume: 416,
+    noToken: '801659956609471505342303193156643180320348294133979396086142622672611180545', resolveIso: '2026-12-20', resolveStr: 'Dec 20' },  // No mid 0.983
+  { id: 'sol-above-70-2026-12-20', title: 'SOL > $70 · Dec 20', asset: 'sol', threshold: 70, direction: 'above', volume: 5,
+    noToken: '626541029661346202938509634248782372226136475978477234282192180012744966145', resolveIso: '2026-12-20', resolveStr: 'Dec 20' },  // No mid 0.988
 
-  // === Dec 17 (resolves in 2d) ===
-  { id: 'btc-above-50000-2026-12-17', title: 'BTC > $50,000 · Dec 17', asset: 'btc', threshold: 50000, direction: 'above', volume: 16307,
-    noToken: '793146283168251827821302001012829508521244459607492214439280906871014162433', resolveIso: '2026-12-17', resolveStr: 'Dec 17' },  // No mid 0.973
-  { id: 'btc-above-52000-2026-12-17', title: 'BTC > $52,000 · Dec 17', asset: 'btc', threshold: 52000, direction: 'above', volume: 5764,
-    noToken: '761795702286681778597347015210238102663573093358778603815181011189386706945', resolveIso: '2026-12-17', resolveStr: 'Dec 17' },  // No mid 0.991
-  { id: 'eth-above-1500-2026-12-17', title: 'ETH > $1,500 · Dec 17', asset: 'eth', threshold: 1500, direction: 'above', volume: 26049,
-    noToken: '770959288883335422886919066876468855687559755339086733772140258173097345025', resolveIso: '2026-12-17', resolveStr: 'Dec 17' },  // No mid 0.955
-  { id: 'eth-above-1600-2026-12-17', title: 'ETH > $1,600 · Dec 17', asset: 'eth', threshold: 1600, direction: 'above', volume: 16888,
-    noToken: '695393052354050173104004089193034335898181073499713886214113677363453624321', resolveIso: '2026-12-17', resolveStr: 'Dec 17' },  // No mid 0.993
-  { id: 'sol-above-65-2026-12-17', title: 'SOL > $65 · Dec 17', asset: 'sol', threshold: 65, direction: 'above', volume: 40,
-    noToken: '480490513711774570729910130871182467886723378605046492868691722491272364033', resolveIso: '2026-12-17', resolveStr: 'Dec 17' },  // No mid 0.994
-  { id: 'sol-above-70-2026-12-17', title: 'SOL > $70 · Dec 17', asset: 'sol', threshold: 70, direction: 'above', volume: 5,
-    noToken: '584725516263504560874041393488624030958502300028299592368983384478711808001', resolveIso: '2026-12-17', resolveStr: 'Dec 17' },  // No mid 0.995
+  // === Dec 21 (resolves in 3d) ===
+  { id: 'btc-above-50000-2026-12-21', title: 'BTC > $50,000 · Dec 21', asset: 'btc', threshold: 50000, direction: 'above', volume: 32128,
+    noToken: '517345480652008059298953447882718373646310942128572911897768597127956529153', resolveIso: '2026-12-21', resolveStr: 'Dec 21' },  // No mid 0.976
+  { id: 'btc-above-52000-2026-12-21', title: 'BTC > $52,000 · Dec 21', asset: 'btc', threshold: 52000, direction: 'above', volume: 13466,
+    noToken: '791474144393866227410786064635370744062176974897742405509120307024394977281', resolveIso: '2026-12-21', resolveStr: 'Dec 21' },  // No mid 0.994
+  { id: 'eth-above-1700-2026-12-21', title: 'ETH > $1,700 · Dec 21', asset: 'eth', threshold: 1700, direction: 'above', volume: 34007,
+    noToken: '737277775167065582074514319905692430848020425629846310255403652521280929793', resolveIso: '2026-12-21', resolveStr: 'Dec 21' },  // No mid 0.975
+  { id: 'eth-above-1800-2026-12-21', title: 'ETH > $1,800 · Dec 21', asset: 'eth', threshold: 1800, direction: 'above', volume: 1728,
+    noToken: '837208111865485078017703392820933522321924097662201947260550024738358951937', resolveIso: '2026-12-21', resolveStr: 'Dec 21' },  // No mid 0.992
+  { id: 'eth-dip-1200-2026-12-21', title: 'ETH dip to $1,200 · Dec 21', asset: 'eth', threshold: 1200, direction: 'dip', volume: 67147,
+    noToken: '826237103955544185575498418144880375834029238113650358396299851789049528321', resolveIso: '2026-12-21', resolveStr: 'Dec 21' },  // No mid 0.992
+  { id: 'eth-dip-1300-2026-12-21', title: 'ETH dip to $1,300 · Dec 21', asset: 'eth', threshold: 1300, direction: 'dip', volume: 114664,
+    noToken: '681423152585483689654421700234298624242706718383476185679003020183155507201', resolveIso: '2026-12-21', resolveStr: 'Dec 21' },  // No mid 0.973
+  { id: 'sol-above-70-2026-12-21', title: 'SOL > $70 · Dec 21', asset: 'sol', threshold: 70, direction: 'above', volume: 1350,
+    noToken: '768248926613402272363325333967361102356329734296457252189010767758370013185', resolveIso: '2026-12-21', resolveStr: 'Dec 21' },  // No mid 0.990
+  { id: 'sol-above-80-2026-12-21', title: 'SOL > $80 · Dec 21', asset: 'sol', threshold: 80, direction: 'above', volume: 655,
+    noToken: '701576993216531365701003616247069041755923999326689152692398189131721605121', resolveIso: '2026-12-21', resolveStr: 'Dec 21' },  // No mid 0.993
+  { id: 'sol-dip-40-2026-12-21', title: 'SOL dip to $40 · Dec 21', asset: 'sol', threshold: 40, direction: 'dip', volume: 33322,
+    noToken: '901381757864572540135685567541945137489898671972967865946716318134999973889', resolveIso: '2026-12-21', resolveStr: 'Dec 21' },  // No mid 0.981
+  { id: 'sol-dip-50-2026-12-21', title: 'SOL dip to $50 · Dec 21', asset: 'sol', threshold: 50, direction: 'dip', volume: 7508,
+    noToken: '560096613221546411873619375207423001878382722718722137084417878403594584065', resolveIso: '2026-12-21', resolveStr: 'Dec 21' },  // No mid 0.964
 
-  // === Dec 18 (resolves in 3d) ===
-  { id: 'btc-above-50000-2026-12-18', title: 'BTC > $50,000 · Dec 18', asset: 'btc', threshold: 50000, direction: 'above', volume: 11464,
-    noToken: '607438105882038287690036997000347059590011667699516462977654304928576831489', resolveIso: '2026-12-18', resolveStr: 'Dec 18' },  // No mid 0.954
-  { id: 'btc-above-52000-2026-12-18', title: 'BTC > $52,000 · Dec 18', asset: 'btc', threshold: 52000, direction: 'above', volume: 6915,
-    noToken: '891991998324685037203238644395440952669167358786558399779356234117682298881', resolveIso: '2026-12-18', resolveStr: 'Dec 18' },  // No mid 0.973
-
-  // === Dec 19 (resolves in 4d) ===
-  { id: 'eth-above-1500-2026-12-19', title: 'ETH > $1,500 · Dec 19', asset: 'eth', threshold: 1500, direction: 'above', volume: 19583,
-    noToken: '621734589081052383774012155421924187894235656611437415553694622329025331201', resolveIso: '2026-12-19', resolveStr: 'Dec 19' },  // No mid 0.905
-  { id: 'eth-above-1600-2026-12-19', title: 'ETH > $1,600 · Dec 19', asset: 'eth', threshold: 1600, direction: 'above', volume: 16069,
-    noToken: '881731561290425289520221704816683069503466349572710783410204574522915422209', resolveIso: '2026-12-19', resolveStr: 'Dec 19' },  // No mid 0.987
-
-  // === Dec 20 (resolves in 5d) ===
-  { id: 'eth-above-1600-2026-12-20', title: 'ETH > $1,600 · Dec 20', asset: 'eth', threshold: 1600, direction: 'above', volume: 7800,
-    noToken: '537638351171850062290566751025828265701818558370295031605356361339763687425', resolveIso: '2026-12-20', resolveStr: 'Dec 20' },  // No mid 0.983
-  { id: 'eth-above-1700-2026-12-20', title: 'ETH > $1,700 · Dec 20', asset: 'eth', threshold: 1700, direction: 'above', volume: 374,
-    noToken: '497960970007984975818576941249336609102026527685770876192056795650544631809', resolveIso: '2026-12-20', resolveStr: 'Dec 20' },  // No mid 0.993
-
-  // === Dec 21 (resolves in 6d) ===
-  { id: 'eth-above-1600-2026-12-21', title: 'ETH > $1,600 · Dec 21', asset: 'eth', threshold: 1600, direction: 'above', volume: 15233,
-    noToken: '568219172686753653694975406037745022840667611926570195249085497462371647489', resolveIso: '2026-12-21', resolveStr: 'Dec 21' },  // No mid 0.935
-  { id: 'eth-above-1700-2026-12-21', title: 'ETH > $1,700 · Dec 21', asset: 'eth', threshold: 1700, direction: 'above', volume: 21483,
-    noToken: '737277775167065582074514319905692430848020425629846310255403652521280929793', resolveIso: '2026-12-21', resolveStr: 'Dec 21' },  // No mid 0.978
-  { id: 'eth-dip-900-2026-12-21', title: 'ETH dip to $900 · Dec 21', asset: 'eth', threshold: 900, direction: 'dip', volume: 5483,
-    noToken: '707353271107663410410115172859206347765390343143717090640948622709284143105', resolveIso: '2026-12-21', resolveStr: 'Dec 21' },  // No mid 0.983
-  { id: 'eth-dip-1000-2026-12-21', title: 'ETH dip to $1,000 · Dec 21', asset: 'eth', threshold: 1000, direction: 'dip', volume: 23357,
-    noToken: '592512032668262749106301566505385113052217464670707437642898526641856708609', resolveIso: '2026-12-21', resolveStr: 'Dec 21' },  // No mid 0.965
-  { id: 'sol-above-70-2026-12-21', title: 'SOL > $70 · Dec 21', asset: 'sol', threshold: 70, direction: 'above', volume: 1250,
-    noToken: '768248926613402272363325333967361102356329734296457252189010767758370013185', resolveIso: '2026-12-21', resolveStr: 'Dec 21' },  // No mid 0.979
-  { id: 'sol-above-80-2026-12-21', title: 'SOL > $80 · Dec 21', asset: 'sol', threshold: 80, direction: 'above', volume: 0,
-    noToken: '701576993216531365701003616247069041755923999326689152692398189131721605121', resolveIso: '2026-12-21', resolveStr: 'Dec 21' },  // No mid 0.989
-  { id: 'sol-dip-30-2026-12-21', title: 'SOL dip to $30 · Dec 21', asset: 'sol', threshold: 30, direction: 'dip', volume: 4325,
-    noToken: '649312027114894080833558779624426271778885568560451452523484814593327366145', resolveIso: '2026-12-21', resolveStr: 'Dec 21' },  // No mid 0.986
-  { id: 'sol-dip-40-2026-12-21', title: 'SOL dip to $40 · Dec 21', asset: 'sol', threshold: 40, direction: 'dip', volume: 15635,
-    noToken: '901381757864572540135685567541945137489898671972967865946716318134999973889', resolveIso: '2026-12-21', resolveStr: 'Dec 21' },  // No mid 0.960
-
-  // === Dec 31 (resolves in 17d) ===
-  { id: 'btc-above-60000-2027-01-01', title: 'BTC > $60,000 · Dec 31', asset: 'btc', threshold: 60000, direction: 'above', volume: 142858,
-    noToken: '99595373598328543123373122962745262689437631932610357156746498042801263774150', resolveIso: '2027-01-01', resolveStr: 'Dec 31' },  // No mid 0.960
-  { id: 'btc-above-65000-2027-01-01', title: 'BTC > $65,000 · Dec 31', asset: 'btc', threshold: 65000, direction: 'above', volume: 54428,
-    noToken: '59175893308537432788695006060512892616108397002722244881909805907283073587248', resolveIso: '2027-01-01', resolveStr: 'Dec 31' },  // No mid 0.978
-  { id: 'btc-dip-25000-2027-01-01', title: 'BTC dip to $25,000 · Dec 31', asset: 'btc', threshold: 25000, direction: 'dip', volume: 2834448,
-    noToken: '44020894143429291435765313920570636537547227867267163638960074550696342100042', resolveIso: '2027-01-01', resolveStr: 'Dec 31' },  // No mid 0.973
-  { id: 'btc-dip-30000-2027-01-01', title: 'BTC dip to $30,000 · Dec 31', asset: 'btc', threshold: 30000, direction: 'dip', volume: 2714938,
-    noToken: '9559276321001818883961104494552484062900112508189583684811819214039169792088', resolveIso: '2027-01-01', resolveStr: 'Dec 31' },  // No mid 0.951
-  { id: 'eth-above-1900-2027-01-01', title: 'ETH > $1,900 · Dec 31', asset: 'eth', threshold: 1900, direction: 'above', volume: 50834,
-    noToken: '581714637888844942481159297491683706416269608885405078445306253658623574017', resolveIso: '2027-01-01', resolveStr: 'Dec 31' },  // No mid 0.963
-  { id: 'eth-above-2100-2027-01-01', title: 'ETH > $2,100 · Dec 31', asset: 'eth', threshold: 2100, direction: 'above', volume: 64081,
-    noToken: '752240114308795278993780490112382000294849424648411155579381425728558989313', resolveIso: '2027-01-01', resolveStr: 'Dec 31' },  // No mid 0.978
-  { id: 'eth-dip-700-2027-01-01', title: 'ETH dip to $700 · Dec 31', asset: 'eth', threshold: 700, direction: 'dip', volume: 166243,
-    noToken: '5265533372691957648358160133402780441340317465614228132327086628582334990917', resolveIso: '2027-01-01', resolveStr: 'Dec 31' },  // No mid 0.978
-  { id: 'eth-dip-800-2027-01-01', title: 'ETH dip to $800 · Dec 31', asset: 'eth', threshold: 800, direction: 'dip', volume: 1939579,
-    noToken: '103174144827908901710509553630727677341797001295655245023709154639394277936836', resolveIso: '2027-01-01', resolveStr: 'Dec 31' },  // No mid 0.970
-  { id: 'sol-above-80-2027-01-01', title: 'SOL > $80 · Dec 31', asset: 'sol', threshold: 80, direction: 'above', volume: 154,
-    noToken: '64216490983878553446150832177690793424208830944635521924690987777856388924687', resolveIso: '2027-01-01', resolveStr: 'Dec 31' },  // No mid 0.963
-  { id: 'sol-above-90-2027-01-01', title: 'SOL > $90 · Dec 31', asset: 'sol', threshold: 90, direction: 'above', volume: 667,
-    noToken: '76397790370280198285037076760649727822130249315481784002257537206898683276390', resolveIso: '2027-01-01', resolveStr: 'Dec 31' },  // No mid 0.983
-  { id: 'sol-dip-20-2027-01-01', title: 'SOL dip to $20 · Dec 31', asset: 'sol', threshold: 20, direction: 'dip', volume: 345833,
-    noToken: '69278602168306713996508021169725507225547669918871762476982488525568701527901', resolveIso: '2027-01-01', resolveStr: 'Dec 31' },  // No mid 0.980
-  { id: 'sol-dip-30-2027-01-01', title: 'SOL dip to $30 · Dec 31', asset: 'sol', threshold: 30, direction: 'dip', volume: 213791,
-    noToken: '76592768185238377489861120773925528171885979180476270970526044782505021983398', resolveIso: '2027-01-01', resolveStr: 'Dec 31' },  // No mid 0.955
+  // === Dec 31 (resolves in 14d) ===
+  { id: 'btc-above-60000-2027-01-01', title: 'BTC > $60,000 · Dec 31', asset: 'btc', threshold: 60000, direction: 'above', volume: 272866,
+    noToken: '99595373598328543123373122962745262689437631932610357156746498042801263774150', resolveIso: '2027-01-01', resolveStr: 'Dec 31' },  // No mid 0.970
+  { id: 'btc-above-65000-2027-01-01', title: 'BTC > $65,000 · Dec 31', asset: 'btc', threshold: 65000, direction: 'above', volume: 74260,
+    noToken: '59175893308537432788695006060512892616108397002722244881909805907283073587248', resolveIso: '2027-01-01', resolveStr: 'Dec 31' },  // No mid 0.982
+  { id: 'btc-dip-25000-2027-01-01', title: 'BTC dip to $25,000 · Dec 31', asset: 'btc', threshold: 25000, direction: 'dip', volume: 2967342,
+    noToken: '44020894143429291435765313920570636537547227867267163638960074550696342100042', resolveIso: '2027-01-01', resolveStr: 'Dec 31' },  // No mid 0.990
+  { id: 'btc-dip-30000-2027-01-01', title: 'BTC dip to $30,000 · Dec 31', asset: 'btc', threshold: 30000, direction: 'dip', volume: 3228515,
+    noToken: '9559276321001818883961104494552484062900112508189583684811819214039169792088', resolveIso: '2027-01-01', resolveStr: 'Dec 31' },  // No mid 0.976
+  { id: 'eth-above-2000-2027-01-01', title: 'ETH > $2,000 · Dec 31', asset: 'eth', threshold: 2000, direction: 'above', volume: 128291,
+    noToken: '700928814041586691149023260744092059888244390470070645049315221056975273985', resolveIso: '2027-01-01', resolveStr: 'Dec 31' },  // No mid 0.954
+  { id: 'eth-above-2100-2027-01-01', title: 'ETH > $2,100 · Dec 31', asset: 'eth', threshold: 2100, direction: 'above', volume: 69266,
+    noToken: '752240114308795278993780490112382000294849424648411155579381425728558989313', resolveIso: '2027-01-01', resolveStr: 'Dec 31' },  // No mid 0.969
+  { id: 'eth-dip-900-2027-01-01', title: 'ETH dip to $900 · Dec 31', asset: 'eth', threshold: 900, direction: 'dip', volume: 76506,
+    noToken: '458754400220804438390000969706488781161892751948839486632912145941163671553', resolveIso: '2027-01-01', resolveStr: 'Dec 31' },  // No mid 0.982
+  { id: 'eth-dip-1000-2027-01-01', title: 'ETH dip to $1,000 · Dec 31', asset: 'eth', threshold: 1000, direction: 'dip', volume: 152380,
+    noToken: '823183244252543542958591771565962025465515853122996847234826264688344432641', resolveIso: '2027-01-01', resolveStr: 'Dec 31' },  // No mid 0.953
+  { id: 'sol-above-80-2027-01-01', title: 'SOL > $80 · Dec 31', asset: 'sol', threshold: 80, direction: 'above', volume: 19268,
+    noToken: '640931075183699395489736550672430449141892787634907982689588604221622583297', resolveIso: '2027-01-01', resolveStr: 'Dec 31' },  // No mid 0.971
+  { id: 'sol-above-90-2027-01-01', title: 'SOL > $90 · Dec 31', asset: 'sol', threshold: 90, direction: 'above', volume: 23592,
+    noToken: '839345050863660572384813871714777759718877932020785569602894480045525434369', resolveIso: '2027-01-01', resolveStr: 'Dec 31' },  // No mid 0.987
+  { id: 'sol-dip-20-2027-01-01', title: 'SOL dip to $20 · Dec 31', asset: 'sol', threshold: 20, direction: 'dip', volume: 28204,
+    noToken: '461855708257314156656764499795019396789325541670863665775059066437941329921', resolveIso: '2027-01-01', resolveStr: 'Dec 31' },  // No mid 0.987
+  { id: 'sol-dip-30-2027-01-01', title: 'SOL dip to $30 · Dec 31', asset: 'sol', threshold: 30, direction: 'dip', volume: 42386,
+    noToken: '749100037054147364043357370754470713393564814061825717804065730278866288641', resolveIso: '2027-01-01', resolveStr: 'Dec 31' },  // No mid 0.972
 ];
 // __KNOWN_MARKETS_END__
 
