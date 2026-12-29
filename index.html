@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Hermes Polymarket — Portfolio + Scanner</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🐰</text></svg>">
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
   * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -236,6 +237,131 @@
 
   .scanner-subtitle { font-size: 14px; color: #888; margin-top: -12px; margin-bottom: 20px; }
 
+  /* ===== WALLET BAR ===== */
+  .wallet-bar { margin-bottom: 18px; }
+  .wallet-card {
+    display: flex; justify-content: space-between; align-items: center; gap: 16px;
+    flex-wrap: wrap;
+    background: linear-gradient(135deg, #14141f 0%, #12121c 60%, #151228 100%);
+    border: 1px solid #2a2a40; border-radius: 16px; padding: 18px 22px;
+    position: relative; overflow: hidden;
+  }
+  .wallet-card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    background: linear-gradient(90deg, #a78bfa, #60a5fa);
+  }
+  .wallet-card.connected::before { background: linear-gradient(90deg, #4ade80, #60a5fa); }
+  .wallet-left { display: flex; align-items: center; gap: 14px; min-width: 0; }
+  .wallet-icon {
+    width: 44px; height: 44px; border-radius: 12px; flex: none;
+    display: grid; place-items: center; font-size: 22px;
+    background: #1e1e3a; border: 1px solid #2a2a50;
+  }
+  .wallet-title { font-size: 15px; font-weight: 600; color: #e8e8ee; }
+  .wallet-sub { font-size: 12px; color: #777; margin-top: 3px; line-height: 1.5; max-width: 560px; }
+  .wallet-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .btn-primary {
+    background: linear-gradient(135deg, #a78bfa, #60a5fa); color: #0a0a0f;
+    border: none; border-radius: 10px; padding: 10px 20px;
+    font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
+    transition: filter 0.2s, transform 0.1s;
+  }
+  .btn-primary:hover { filter: brightness(1.1); }
+  .btn-primary:active { transform: translateY(1px); }
+  .btn-primary:disabled { opacity: 0.5; cursor: wait; }
+  .btn-ghost {
+    background: #1e1e30; border: 1px solid #2a2a40; color: #bbb;
+    padding: 9px 16px; border-radius: 10px; cursor: pointer;
+    font-size: 12px; font-family: inherit; transition: all 0.2s;
+  }
+  .btn-ghost:hover { background: #2a2a40; color: #fff; }
+  .btn-ghost:disabled { opacity: 0.5; cursor: wait; }
+  .addr-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: #1a1a2e; border: 1px solid #2a2a44; border-radius: 8px;
+    padding: 3px 9px; font-size: 11px; color: #bbb; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    margin-right: 6px;
+  }
+  .addr-pill .addr-label { color: #666; font-family: 'Inter', sans-serif; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .chain-pill { font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 20px; background: #1e2e1e; color: #4ade80; }
+  .chain-pill.warn { background: #2a1a0a; color: #facc15; }
+  .manual-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+  .manual-row input {
+    flex: 1 1 260px; max-width: 420px; background: #0e0e16; border: 1px solid #2a2a40;
+    color: #ddd; border-radius: 9px; padding: 9px 12px; font-size: 12px; font-family: ui-monospace, Menlo, monospace;
+    outline: none;
+  }
+  .manual-row input:focus { border-color: #a78bfa; }
+  .manual-row .hint { font-size: 11px; color: #555; }
+  details.manual-link { margin-top: 10px; }
+  details.manual-link summary { cursor: pointer; font-size: 12px; color: #666; user-select: none; }
+  details.manual-link summary:hover { color: #a78bfa; }
+
+  /* ===== LIVE ORDERS ===== */
+  .orders-section { margin-top: 28px; }
+  .orders-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+  .orders-head h3 { font-size: 15px; font-weight: 600; color: #ccc; }
+  .live-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 20px;
+    background: #1a1a2e; color: #888;
+  }
+  .live-pill.live { background: #0a2e1a; color: #4ade80; }
+  .live-pill.poll { background: #1e1e10; color: #facc15; }
+  .live-pill.off { background: #1a1a2e; color: #666; }
+  .live-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; display: inline-block; }
+  .live-pill.live .live-dot { animation: pulseDot 1.6s ease-in-out infinite; }
+  @keyframes pulseDot { 0%,100% { opacity: 1; } 50% { opacity: 0.25; } }
+
+  .orders-wrap { overflow-x: auto; background: #12121c; border: 1px solid #1e1e30; border-radius: 14px; }
+  .orders-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .orders-table th {
+    text-align: left; padding: 10px 14px; font-weight: 600; color: #666;
+    border-bottom: 1px solid #1e1e30; font-size: 11px; text-transform: uppercase;
+    letter-spacing: 0.5px; white-space: nowrap;
+  }
+  .orders-table td { padding: 11px 14px; border-bottom: 1px solid #191928; color: #ccc; vertical-align: middle; }
+  .orders-table tr:last-child td { border-bottom: none; }
+  .orders-table tr:hover td { background: #14141f; }
+  .orders-table .ord-title { max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .orders-table .ord-title a { color: #ccc; text-decoration: none; }
+  .orders-table .ord-title a:hover { color: #a78bfa; }
+  .side-badge { display: inline-block; font-size: 10px; font-weight: 700; padding: 2px 9px; border-radius: 20px; letter-spacing: 0.4px; }
+  .side-badge.buy { background: #0a2e1a; color: #4ade80; }
+  .side-badge.sell { background: #2e0a0a; color: #ef4444; }
+  .order-remaining { font-weight: 600; color: #ddd; }
+  .order-matched { font-size: 11px; color: #666; margin-top: 3px; }
+  .mini-bar { width: 84px; height: 3px; background: #1e1e30; border-radius: 3px; overflow: hidden; margin-top: 4px; }
+  .mini-bar > span { display: block; height: 100%; background: #60a5fa; }
+  .order-live { color: #4ade80; font-weight: 600; font-size: 12px; }
+
+  /* ===== LIVE POSITION CARDS ===== */
+  .pos-card::before { background: linear-gradient(90deg, #a78bfa, #60a5fa); }
+  .pos-card.out-yes::before { background: linear-gradient(90deg, #4ade80, #60a5fa); }
+  .pos-card.out-no::before { background: linear-gradient(90deg, #f97316, #ef4444); }
+  .pos-card .card-title { padding-right: 0; }
+  .pos-card .card-title a { color: #ddd; text-decoration: none; }
+  .pos-card .card-title a:hover { color: #a78bfa; }
+  .pos-topline { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+  .outcome-pill { font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 6px; letter-spacing: 0.5px; }
+  .outcome-pill.yes { background: #0a2e1a; color: #4ade80; }
+  .outcome-pill.no { background: #2e0a0a; color: #ef4444; }
+  .pos-shares { font-size: 12px; color: #888; }
+  .pos-status { font-size: 10px; font-weight: 600; padding: 3px 8px; border-radius: 6px; text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap; }
+  .pos-status.open { background: #1a1a2e; color: #888; }
+  .pos-status.redeemable { background: #1e1e10; color: #facc15; }
+  .pos-status.mergeable { background: #1e1e3a; color: #a78bfa; }
+  .pos-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 11px; color: #555; margin-top: 10px; padding-top: 10px; border-top: 1px solid #191928; }
+  .pos-foot a { color: #a78bfa; text-decoration: none; }
+  .pos-foot a:hover { text-decoration: underline; }
+  .empty-state {
+    grid-column: 1 / -1;
+    background: #12121c; border: 1px dashed #2a2a30; border-radius: 14px;
+    padding: 36px 24px; text-align: center; color: #666; font-size: 13px; line-height: 1.7;
+  }
+  .empty-state strong { color: #aaa; }
+  .pf-error { grid-column: 1 / -1; background: #2e0a0a; border: 1px solid #3e1a1a; border-radius: 12px; padding: 18px 20px; color: #ef4444; font-size: 13px; }
+
   /* ===== RESPONSIVE ===== */
   @media (max-width: 900px) {
     .grid { grid-template-columns: 1fr; }
@@ -243,6 +369,9 @@
     .scanner-grid { grid-template-columns: 1fr; }
     .spot-prices { flex-wrap: wrap; gap: 10px; }
     .scanner-table th, .scanner-table td { padding: 8px 10px; font-size: 12px; }
+    .orders-table th, .orders-table td { padding: 8px 10px; font-size: 12px; }
+    .orders-table .ord-title { max-width: 180px; }
+    .wallet-card { padding: 16px; }
   }
 </style>
 </head>
@@ -264,38 +393,70 @@
 
 <!-- ===== TAB: PORTFOLIO ===== -->
 <div class="tab-content active" id="content-portfolio">
+  <div class="wallet-bar" id="walletBar">
+    <div class="wallet-card" id="walletCard">
+      <div class="wallet-left">
+        <div class="wallet-icon">🐰</div>
+        <div>
+          <div class="wallet-title">Connect your Rabby wallet</div>
+          <div class="wallet-sub">Read-only view of your Polymarket positions and open orders. No transactions, no private keys, no approvals.</div>
+        </div>
+      </div>
+      <div class="wallet-actions">
+        <button class="btn-primary" id="pfConnectBtn" onclick="connectRabby()">Connect Rabby</button>
+      </div>
+    </div>
+    <div id="walletDetails"></div>
+  </div>
+
   <div class="portfolio-summary">
     <div class="summary-card">
-      <div class="label">Total Invested</div>
-      <div class="value" id="totalInvested">$0.00</div>
-      <div class="sub">across all positions</div>
+      <div class="label">Portfolio Value</div>
+      <div class="value" id="currentValue">—</div>
+      <div class="sub" id="portfolioCost">connect wallet to load positions</div>
     </div>
     <div class="summary-card">
-      <div class="label">Current Value</div>
-      <div class="value" id="currentValue">$0.00</div>
-      <div class="sub" id="pnlSummary">flat</div>
+      <div class="label">Unrealized P&amp;L</div>
+      <div class="value" id="portfolioPnl">—</div>
+      <div class="sub" id="portfolioPnlPct">mark-to-market</div>
     </div>
     <div class="summary-card">
       <div class="label">Positions</div>
-      <div class="value" id="positionCount">0</div>
-      <div class="sub">active bets</div>
+      <div class="value" id="positionCount">—</div>
+      <div class="sub" id="positionSub">live from Polymarket Data API</div>
     </div>
   </div>
 
-  <div style="display:flex;justify-content:flex-end;margin-bottom:16px;">
+  <div style="display:flex;justify-content:flex-end;gap:10px;margin-bottom:16px;flex-wrap:wrap;">
     <button class="refresh-btn" onclick="refreshPortfolio()" id="pfRefreshBtn">
       <span class="spinner"></span>
-      <span class="label">⟳ Refresh Prices</span>
+      <span class="label">⟳ Refresh Portfolio</span>
     </button>
   </div>
 
+  <div class="alert-box" id="pfAlert" style="display:none;margin-top:0;margin-bottom:16px;"></div>
+
   <div class="grid" id="portfolioGrid">
-    <div class="loading">Loading positions...</div>
+    <div class="empty-state" id="portfolioEmpty">
+      <strong>🔌 No wallet connected</strong><br>
+      Connect your Rabby wallet to pull your live Polymarket positions.<br>
+      <span style="font-size:12px;color:#555;">Positions are read from data-api.polymarket.com · orders from the authenticated CLOB stream.</span>
+    </div>
   </div>
 
-  <div class="alert-box" id="pfAlert" style="display:none;"></div>
+  <div class="orders-section" id="ordersSection">
+    <div class="orders-head">
+      <h3>📋 Open Orders</h3>
+      <span class="live-pill off" id="orderMode"><span class="live-dot"></span>not connected</span>
+    </div>
+    <div id="ordersContainer">
+      <div class="empty-state">
+        Connect your wallet, then click <strong>Enable live orders</strong> to sign a free message and stream your open orders.
+      </div>
+    </div>
+  </div>
 
-  <div class="last-updated" id="pfLastUpdated">Updating...</div>
+  <div class="last-updated" id="pfLastUpdated"></div>
   <div style="text-align:right; margin-top:4px; font-size:11px; color:#444;">
     <a href="https://github.com/nwfella/hermes-polymarket" target="_blank" style="color:#555;text-decoration:none;">🐙 GitHub</a>
   </div>
@@ -419,40 +580,6 @@ const KNOWN_MARKETS = [
 // __KNOWN_MARKETS_END__
 
 // ========================================================================
-// PORTFOLIO POSITIONS
-// ========================================================================
-const POSITIONS = [
-  {
-    id: 'max',
-    title: 'Max Verstappen → F1 Champion 2026',
-    category: 'F1',
-    shares: 28.57,
-    entryPrice: 0.035,
-    // Settled 2026-12: Antonelli won the title, Verstappen finished 2nd (341 pts).
-    // Market resolved No (prices ["0","1"]); CLOB delists the token, so fetch 404s.
-    resolved: true,
-    finalPrice: 0,
-    resolveStr: 'Settled No · Dec 2026',
-    tokenId: '1253784411034901624384838438079744067552854611268416006133878658719743556218',
-  },
-  {
-    id: 'pia',
-    title: 'Oscar Piastri → F1 Champion 2026',
-    category: 'F1',
-    shares: 33.33,
-    entryPrice: 0.03,
-    // Settled 2026-12: Piastri finished 7th (200 pts). Market resolved No.
-    resolved: true,
-    finalPrice: 0,
-    resolveStr: 'Settled No · Dec 2026',
-    tokenId: '45035925547723382374916856041538026483546248029152755914741212781718674476988',
-  },
-];
-// The BTC > $64K Jun 6 limit order was removed 2026-09-25: it never filled, the
-// market resolved No on 2026-06-06, and its CLOB token 404s — it rendered as a
-// fetch error next to live positions. Realised loss on it: $0 (never filled).
-
-// ========================================================================
 // UTILITY
 // ========================================================================
 async function apiGet(url) {
@@ -486,173 +613,1010 @@ function switchTab(name) {
 }
 
 // ========================================================================
-// PORTFOLIO TAB
+// PORTFOLIO — Rabby wallet → live Polymarket positions + open orders
 // ========================================================================
-async function fetchPrice(tokenId) {
-  const data = await apiGet(`${CLOB}/midpoint?token_id=${tokenId}`);
-  return parseFloat(data.mid);
-}
+/* CORE-START */
+// Pure, DOM-free helpers. Lifted out and exercised by scripts/verify_app.js.
+const Core = (function () {
+  const num = v => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
+  const isAddr = a => typeof a === 'string' && /^0x[a-fA-F0-9]{40}$/.test(a);
+  const shortAddr = a => a ? String(a).slice(0, 6) + '…' + String(a).slice(-4) : '';
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  const usd = v => (num(v) < 0 ? '-$' : '$') + Math.abs(num(v)).toFixed(2);
+  const signedUsd = v => (num(v) >= 0 ? '+$' : '-$') + Math.abs(num(v)).toFixed(2);
+  const cents = p => (num(p) * 100).toFixed(1) + '¢';
+  const pctStr = v => (num(v) >= 0 ? '+' : '') + num(v).toFixed(1) + '%';
+  const fmtNum = v => num(v).toLocaleString(undefined, { maximumFractionDigits: 2 });
 
-function renderCard(pos, currentPrice) {
-  const cost = pos.shares * pos.entryPrice;
-  const value = pos.shares * currentPrice;
-  const pnl = value - cost;
-  const pnlPct = cost > 0 ? ((pnl / cost) * 100) : 0;
-
-  const cardClass = pos.id === 'max' ? 'f1-max' : pos.id === 'pia' ? 'f1-pia' : 'btc';
-  const sharesDisplay = pos.shares > 0 ? pos.shares.toFixed(2) : '— (limit order)';
-
-  let pnlClass = 'neutral', pnlText = '—';
-  if (pos.shares > 0) {
-    pnlClass = pnl > 0.01 ? 'pos' : pnl < -0.01 ? 'neg' : 'neutral';
-    pnlText = `${pnl >= 0 ? '+' : ''}$${pnl.toFixed(2)} (${pnlPct >= 0 ? '+' : ''}${pnlPct.toFixed(1)}%)`;
-  } else {
-    pnlClass = 'wait';
-    pnlText = '⏳ Limit open';
+  function pickProvider(eth) {
+    if (!eth) return null;
+    const list = Array.isArray(eth.providers) && eth.providers.length ? eth.providers : [eth];
+    return list.find(p => p && p.isRabby) || (eth.isRabby ? eth : null) || list.find(p => p && p.isMetaMask) || eth;
+  }
+  function providerLabel(p) {
+    if (!p) return 'wallet';
+    return p.isRabby ? 'Rabby' : (p.isMetaMask ? 'MetaMask' : 'Injected wallet');
   }
 
-  const priceColor = pos.shares > 0 ? (currentPrice >= pos.entryPrice ? 'up' : 'down') : 'up';
+  // EIP-712 payload for CLOB L1 auth (docs.polymarket.com/getting-started/api#authentication).
+  function clobAuthTypedData(address, timestamp, nonce) {
+    return {
+      domain: { name: 'ClobAuthDomain', version: '1', chainId: 137 },
+      types: {
+        ClobAuth: [
+          { name: 'address', type: 'address' },
+          { name: 'timestamp', type: 'string' },
+          { name: 'nonce', type: 'uint256' },
+          { name: 'message', type: 'string' }
+        ]
+      },
+      primaryType: 'ClobAuth',
+      message: {
+        address: String(address),
+        timestamp: String(timestamp),
+        nonce: Number(nonce) || 0,
+        message: 'This message attests that I control the given wallet'
+      }
+    };
+  }
 
-  return `
-    <div class="card ${cardClass}" id="card-${pos.id}">
-      <div class="card-header">
-        <div class="card-title">${pos.title}</div>
-        <div class="card-category ${pos.category === 'F1' ? 'cat-f1' : 'cat-crypto'}">${pos.category}</div>
+  // data-api /v2/positions row → card model. Missing numerics fall back to 0.
+  function normalizePosition(r) {
+    const size = num(r.current_size);
+    const avg = num(r.avg_price);
+    const cur = num(r.current_price);
+    const cost = r.entry_cost_usdc != null ? num(r.entry_cost_usdc) : size * avg;
+    const value = r.current_value != null ? num(r.current_value) : size * cur;
+    const pnl = r.unrealized_pnl != null ? num(r.unrealized_pnl) : value - cost;
+    const pnlPct = r.percent_pnl != null ? num(r.percent_pnl) : (cost > 0 ? (pnl / cost) * 100 : 0);
+    return {
+      tokenId: String(r.token_id || r.asset_id || ''),
+      conditionId: String(r.condition_id || r.conditionId || r.market || ''),
+      title: r.title || r.question || 'Unknown market',
+      outcome: String(r.outcome || '').toUpperCase() || '—',
+      size, avg, cur, cost, value, pnl, pnlPct,
+      status: String(r.status || 'OPEN').toUpperCase(),
+      redeemable: !!r.redeemable,
+      endDate: r.end_date || null,
+      eventSlug: r.event_slug || null,
+      slug: r.slug || null,
+      icon: r.icon || null
+    };
+  }
+  function applyPrice(pos, price) {
+    if (price == null || !Number.isFinite(Number(price))) return pos;
+    const cur = Number(price);
+    const value = pos.size * cur;
+    const pnl = value - pos.cost;
+    return { ...pos, cur, value, pnl, pnlPct: pos.cost > 0 ? (pnl / pos.cost) * 100 : 0 };
+  }
+  function summarize(positions) {
+    let value = 0, cost = 0, pnl = 0, redeemable = 0;
+    for (const p of positions) {
+      value += num(p.value); cost += num(p.cost); pnl += num(p.pnl);
+      if (p.redeemable) redeemable++;
+    }
+    return { value, cost, pnl, pnlPct: cost > 0 ? (pnl / cost) * 100 : 0, count: positions.length, redeemable };
+  }
+
+  // CLOB OpenOrder / WalletOpenOrder row → table model.
+  function normalizeOrder(o, info) {
+    const original = num(o.original_size);
+    const matched = num(o.size_matched);
+    const remaining = Math.max(0, original - matched);
+    const price = num(o.price);
+    const extra = info || {};
+    return {
+      id: String(o.id || ''),
+      side: String(o.side || '').toUpperCase(),
+      outcome: String(o.outcome || extra.outcome || '').toUpperCase(),
+      price, original, matched, remaining,
+      value: remaining * price,
+      status: String(o.status || 'LIVE').toUpperCase(),
+      orderType: String(o.order_type || ''),
+      createdAt: o.created_at || null,
+      expiration: o.expiration || null,
+      market: String(o.market || ''),
+      assetId: String(o.asset_id || ''),
+      title: extra.title || null,
+      slug: extra.slug || null,
+      signer: o.signer_address || ''
+    };
+  }
+
+  // CLOB L2 HMAC message: timestamp + METHOD + path (+ body for writes). Query string is NOT signed.
+  function l2Message(timestamp, method, path, body) {
+    return String(timestamp) + String(method).toUpperCase() + String(path) + (body ? String(body) : '');
+  }
+  function b64UrlDecode(s) {
+    let t = String(s || '').replace(/-/g, '+').replace(/_/g, '/');
+    while (t.length % 4) t += '=';
+    const bin = atob(t);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  // Polymarket signs with urlsafe base64 WITH padding (docs: urlsafeBase64WithPadding).
+  function b64UrlEncode(bytes) {
+    let bin = '';
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_');
+  }
+  async function hmacSign(secret, message) {
+    const keyBytes = b64UrlDecode(secret);
+    const key = await crypto.subtle.importKey('raw', keyBytes, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+    const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(String(message)));
+    return b64UrlEncode(new Uint8Array(sig));
+  }
+
+  function orderTime(v) {
+    if (v == null || v === '') return 0;
+    if (typeof v === 'number' || /^\d+$/.test(String(v))) {
+      const n = Number(v);
+      return n < 1e12 ? n * 1000 : n;
+    }
+    const t = new Date(String(v)).getTime();
+    return isNaN(t) ? 0 : t;
+  }
+  function fmtDateTime(v) {
+    if (v == null || v === '' || String(v) === '0') return '—';
+    const d = new Date(orderTime(v));
+    if (isNaN(d.getTime()) || orderTime(v) === 0) return String(v);
+    return d.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+  }
+
+  return {
+    isAddr, shortAddr, esc, usd, signedUsd, cents, pctStr, fmtNum,
+    pickProvider, providerLabel, clobAuthTypedData,
+    normalizePosition, applyPrice, summarize,
+    normalizeOrder, l2Message, b64UrlDecode, b64UrlEncode, hmacSign,
+    orderTime, fmtDateTime
+  };
+})();
+/* CORE-END */
+
+const DATA_API = 'https://data-api.polymarket.com/v2';
+const WS_USER = 'wss://ws-subscriptions-clob.polymarket.com/ws/user';
+const EOA_KEY = 'pm_last_eoa';
+const CREDS_PREFIX = 'pm_clob_creds_';
+const MANUAL_PREFIX = 'pm_manual_wallet_';
+
+const W = {
+  provider: null, providerLabel: '',
+  eoa: null, wallet: null, profile: null,
+  creds: null, chainId: null,
+  positions: [], orders: [], prices: {}, marketCache: {},
+  ws: null, wsStatus: 'off', wsFailures: 0,
+  timer: null, clock: 0,
+  busyPos: false, busyOrd: false,
+  lastPosAt: 0, lastOrdAt: 0, orderError: null,
+  listenersBound: null, showAllPositions: false
+};
+
+let ordRefreshTimer = null, posRefreshTimer = null;
+
+function setNotice(html) {
+  const el = document.getElementById('pfAlert');
+  if (!el) return;
+  if (!html) { el.style.display = 'none'; el.innerHTML = ''; return; }
+  el.style.display = '';
+  el.innerHTML = html;
+}
+
+// ========================================================================
+// WALLET CONNECTION (Rabby / EIP-1193)
+// ========================================================================
+function bindProviderEvents(p) {
+  if (!p || W.listenersBound === p || !p.on) return;
+  W.listenersBound = p;
+  p.on('accountsChanged', async (accounts) => {
+    const a = accounts && accounts[0];
+    if (!a) { disconnectWallet(); return; }
+    if (!W.eoa || a.toLowerCase() !== W.eoa.toLowerCase()) await setWallet(a);
+  });
+  p.on('chainChanged', (cid) => { W.chainId = String(cid); renderWalletBar(); });
+}
+
+async function connectRabby() {
+  const p = Core.pickProvider(window.ethereum);
+  if (!p) {
+    setNotice('Rabby was not detected. Install the Rabby extension, reload, then connect.');
+    renderWalletBar();
+    return;
+  }
+  W.provider = p;
+  W.providerLabel = Core.providerLabel(p);
+  bindProviderEvents(p);
+  try {
+    const accounts = await p.request({ method: 'eth_requestAccounts' });
+    if (!accounts || !accounts.length) throw new Error('No account returned');
+    await setWallet(accounts[0]);
+  } catch (e) {
+    if (e && e.code === 4001) setNotice('Connection cancelled in wallet.');
+    else setNotice('Wallet connection failed: ' + Core.esc((e && e.message) || e));
+  }
+}
+
+async function setWallet(eoa) {
+  if (!Core.isAddr(eoa)) return;
+  closeUserStream();
+  stopPolling();
+  W.eoa = eoa;
+  W.wallet = eoa;
+  W.profile = null;
+  W.creds = null;
+  W.positions = [];
+  W.orders = [];
+  W.prices = {};
+  W.marketCache = {};
+  W.lastPosAt = 0;
+  W.lastOrdAt = 0;
+  W.orderError = null;
+  W.orderError = null;
+  W.wsStatus = 'off';
+  W.wsFailures = 0;
+  W.showAllPositions = false;
+  localStorage.setItem(EOA_KEY, eoa.toLowerCase());
+  if (W.provider) {
+    try { W.chainId = String(await W.provider.request({ method: 'eth_chainId' })); } catch (e) { /* ignore */ }
+  }
+  setNotice(null);
+  setOrderMode('off');
+  renderWalletBar();
+  renderPositions();
+  updateSummary();
+  renderOrders();
+  updateFooter();
+
+  const rawCreds = sessionStorage.getItem(CREDS_PREFIX + eoa.toLowerCase());
+  if (rawCreds) {
+    try {
+      const c = JSON.parse(rawCreds);
+      if (c && c.apiKey && c.secret && c.passphrase) W.creds = c;
+    } catch (e) { /* ignore corrupt cache */ }
+  }
+
+  await loadAccount();
+  startPolling();
+  if (W.creds) {
+    await refreshOrders();
+    if (W.creds && W.eoa) connectUserStream();
+  }
+  renderWalletBar();
+}
+
+async function loadAccount() {
+  const eoa = W.eoa;
+  try {
+    const j = await apiGet(`${GAMMA}/public-profiles?address=${encodeURIComponent(eoa)}`);
+    const prof = (j.profiles || []).find(p => (p.address || '').toLowerCase() === eoa.toLowerCase()) || (j.profiles || [])[0];
+    if (prof && Core.isAddr(prof.proxyWallet)) {
+      W.profile = prof;
+      W.wallet = prof.proxyWallet;
+    }
+  } catch (e) { /* Gamma unavailable — fall back to the signer address */ }
+  if (W.eoa !== eoa) return;
+  const manual = localStorage.getItem(MANUAL_PREFIX + eoa.toLowerCase());
+  if (manual && Core.isAddr(manual)) W.wallet = manual;
+  renderWalletBar();
+  await refreshPositions();
+  if (W.eoa !== eoa) return;
+  if (!W.profile && !manual && W.positions.length === 0) {
+    setNotice(`No Polymarket profile found for <strong>${Core.esc(Core.shortAddr(eoa))}</strong>. If your account trades from a different wallet (deposit / Safe / proxy address shown in your Polymarket profile menu), paste it under “Using a different Polymarket wallet address?” below.`);
+  }
+}
+
+function disconnectWallet() {
+  if (W.eoa) sessionStorage.removeItem(CREDS_PREFIX + W.eoa.toLowerCase());
+  localStorage.removeItem(EOA_KEY);
+  closeUserStream();
+  stopPolling();
+  W.eoa = null; W.wallet = null; W.profile = null; W.creds = null;
+  W.positions = []; W.orders = []; W.prices = {}; W.marketCache = {};
+  W.lastPosAt = 0; W.lastOrdAt = 0; W.orderError = null;
+  W.wsStatus = 'off'; W.wsFailures = 0; W.showAllPositions = false;
+  setNotice(null);
+  setOrderMode('off');
+  renderWalletBar();
+  renderPositions();
+  updateSummary();
+  renderOrders();
+  updateFooter();
+}
+
+function applyManualWallet() {
+  if (!W.eoa) return;
+  const input = document.getElementById('manualWalletInput');
+  const val = ((input && input.value) || '').trim();
+  if (!Core.isAddr(val)) { setNotice('Enter a valid 0x… wallet address (42 characters).'); return; }
+  localStorage.setItem(MANUAL_PREFIX + W.eoa.toLowerCase(), val);
+  W.wallet = val;
+  setNotice(null);
+  renderWalletBar();
+  refreshPositions();
+}
+
+function resetManualWallet() {
+  if (!W.eoa) return;
+  localStorage.removeItem(MANUAL_PREFIX + W.eoa.toLowerCase());
+  W.wallet = (W.profile && W.profile.proxyWallet) || W.eoa;
+  setNotice(null);
+  renderWalletBar();
+  refreshPositions();
+}
+
+function renderWalletBar() {
+  const host = document.getElementById('walletBar');
+  if (!host) return;
+  const detected = Core.pickProvider(window.ethereum);
+  if (!W.eoa) {
+    const label = Core.providerLabel(detected);
+    host.innerHTML = detected ? `
+      <div class="wallet-card">
+        <div class="wallet-left">
+          <div class="wallet-icon">🐰</div>
+          <div>
+            <div class="wallet-title">Connect your ${Core.esc(label)} wallet</div>
+            <div class="wallet-sub">Read-only view of your Polymarket positions and open orders. No transactions, no private keys, no approvals — connecting only shares your public address.</div>
+          </div>
+        </div>
+        <div class="wallet-actions">
+          <button class="btn-primary" id="pfConnectBtn" onclick="connectRabby()">Connect ${Core.esc(label)}</button>
+        </div>
+      </div>` : `
+      <div class="wallet-card">
+        <div class="wallet-left">
+          <div class="wallet-icon">🐰</div>
+          <div>
+            <div class="wallet-title">Rabby wallet not detected</div>
+            <div class="wallet-sub">Install the Rabby browser extension, then reload this page. On mobile, open this page inside Rabby's dapp browser.</div>
+          </div>
+        </div>
+        <div class="wallet-actions">
+          <a class="btn-primary" href="https://rabby.io/" target="_blank" rel="noopener" style="text-decoration:none;">Get Rabby</a>
+        </div>
+      </div>`;
+    return;
+  }
+  const label = W.providerLabel || Core.providerLabel(W.provider);
+  const chainOk = !W.chainId || String(W.chainId).toLowerCase() === '0x89';
+  const manual = localStorage.getItem(MANUAL_PREFIX + W.eoa.toLowerCase()) || '';
+  const name = W.profile && (W.profile.name || W.profile.pseudonym) ? (W.profile.name || W.profile.pseudonym) : null;
+  host.innerHTML = `
+    <div class="wallet-card connected">
+      <div class="wallet-left">
+        <div class="wallet-icon">🐰</div>
+        <div>
+          <div class="wallet-title">${Core.esc(label)} connected${name ? ' · ' + Core.esc(name) : ''}
+            <span class="chain-pill ${chainOk ? '' : 'warn'}">${chainOk ? 'Polygon' : 'Switch to Polygon to sign'}</span>
+          </div>
+          <div class="wallet-sub" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px;">
+            <span class="addr-pill" title="${Core.esc(W.eoa)}"><span class="addr-label">signer</span>${Core.esc(Core.shortAddr(W.eoa))}</span>
+            <span class="addr-pill" title="${Core.esc(W.wallet || '')}"><span class="addr-label">polymarket</span>${Core.esc(Core.shortAddr(W.wallet || ''))}</span>
+            ${W.creds ? '<span class="live-pill live"><span class="live-dot"></span>order key active</span>' : ''}
+          </div>
+        </div>
       </div>
-      <div class="price-row">
-        <span class="price-label">Entry Price</span>
-        <span class="price-value">${(pos.entryPrice * 100).toFixed(1)}¢</span>
-      </div>
-      <div class="price-row">
-        <span class="price-label">${pos.resolved ? 'Settled Price' : 'Current Price'}</span>
-        <span class="price-value ${priceColor}">${(currentPrice * 100).toFixed(1)}¢</span>
-      </div>
-      ${pos.resolved ? `<div class="price-row"><span class="price-label">Status</span><span class="price-value down">Resolved No — lost</span></div>` : ''}
-      <div class="price-row">
-        <span class="price-label">Shares</span>
-        <span class="price-value">${sharesDisplay}</span>
-      </div>
-      <div class="price-row">
-        <span class="price-label">Cost</span>
-        <span class="price-value">$${cost.toFixed(2)}</span>
-      </div>
-      <div class="price-row">
-        <span class="price-label">Value</span>
-        <span class="price-value">${pos.shares > 0 ? '$' + value.toFixed(2) : '—'}</span>
-      </div>
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding-top:12px;border-top:1px solid #191928;">
-        <span style="font-size:13px;color:#888;">P&L</span>
-        <span class="pnl ${pnlClass}">${pnlText}</span>
-      </div>
-      <div class="info-row">
-        <span>Pays $${pos.shares > 0 ? (pos.shares * 1).toFixed(2) : '?'} if Yes</span>
-        <span>${pos.resolveStr || 'Resolves ~Dec 2026'}</span>
+      <div class="wallet-actions">
+        ${!W.creds
+          ? '<button class="btn-primary" id="pfEnableOrdersBtn" onclick="enableOrderTracking()">Enable live orders</button>'
+          : '<button class="btn-ghost" onclick="forgetCreds()">Forget key</button>'}
+        <button class="btn-ghost" onclick="refreshPortfolio()">⟳ Refresh</button>
+        <button class="btn-ghost" onclick="disconnectWallet()">Disconnect</button>
       </div>
     </div>
-  `;
+    <details class="manual-link">
+      <summary>Using a different Polymarket wallet address?</summary>
+      <div class="manual-row">
+        <input id="manualWalletInput" type="text" placeholder="0x… Polymarket account wallet" value="${Core.esc(manual)}">
+        <button class="btn-ghost" onclick="applyManualWallet()">Use address</button>
+        <button class="btn-ghost" onclick="resetManualWallet()">Reset to auto</button>
+        <span class="hint">Shown in your Polymarket profile menu. Used only to read positions/orders.</span>
+      </div>
+    </details>`;
+}
+
+// ========================================================================
+// POSITIONS (data-api v2) + live CLOB midpoints
+// ========================================================================
+async function fetchAllPositions(wallet) {
+  const out = [];
+  let cursor = null, pages = 0;
+  do {
+    const url = `${DATA_API}/positions?user=${encodeURIComponent(wallet)}&limit=100`
+      + (cursor ? `&cursor=${encodeURIComponent(cursor)}` : '');
+    const j = await apiGet(url);
+    if (Array.isArray(j.data)) out.push(...j.data);
+    cursor = j.pagination && j.pagination.next_cursor;
+    pages++;
+  } while (cursor && pages < 5);
+  return out;
+}
+
+function displayPositions() {
+  return W.positions
+    .map(p => (W.prices[p.tokenId] != null ? Core.applyPrice(p, W.prices[p.tokenId]) : p))
+    .sort((a, b) => b.value - a.value);
+}
+
+function renderPositionCard(p) {
+  const outCls = p.outcome === 'YES' ? 'out-yes' : p.outcome === 'NO' ? 'out-no' : '';
+  const outPill = p.outcome === 'YES' ? 'yes' : 'no';
+  const hit = p.cur >= p.avg;
+  const pnlCls = p.pnl > 0.005 ? 'pos' : p.pnl < -0.005 ? 'neg' : 'neutral';
+  const pnlText = `${Core.signedUsd(p.pnl)} (${Core.pctStr(p.pnlPct)})`;
+  const statusCls = p.status === 'REDEEMABLE' ? 'redeemable' : p.status === 'MERGEABLE' ? 'mergeable' : 'open';
+  const statusLabel = p.status === 'REDEEMABLE' ? 'Redeemable' : p.status === 'MERGEABLE' ? 'Mergeable' : p.status;
+  const link = p.eventSlug
+    ? `https://polymarket.com/event/${encodeURIComponent(p.eventSlug)}`
+    : (p.slug ? `https://polymarket.com/market/${encodeURIComponent(p.slug)}` : (p.conditionId ? `https://polymarket.com/market/${encodeURIComponent(p.slug || '')}` : ''));
+  const titleHtml = link && (p.eventSlug || p.slug)
+    ? `<a href="${link}" target="_blank" rel="noopener">${Core.esc(p.title)}</a>`
+    : Core.esc(p.title);
+  return `
+    <div class="card pos-card ${outCls}">
+      <div class="card-header">
+        <div>
+          <div class="pos-topline">
+            <span class="outcome-pill ${outPill}">${Core.esc(p.outcome)}</span>
+            <span class="pos-shares">${Core.fmtNum(p.size)} shares</span>
+          </div>
+          <div class="card-title">${titleHtml}</div>
+        </div>
+        <span class="pos-status ${statusCls}">${Core.esc(statusLabel)}</span>
+      </div>
+      <div class="price-row"><span class="price-label">Avg Price</span><span class="price-value">${Core.cents(p.avg)}</span></div>
+      <div class="price-row"><span class="price-label">Current Price</span><span class="price-value ${hit ? 'up' : 'down'}">${Core.cents(p.cur)}</span></div>
+      <div class="price-row"><span class="price-label">Cost Basis</span><span class="price-value">${Core.usd(p.cost)}</span></div>
+      <div class="price-row"><span class="price-label">Current Value</span><span class="price-value">${Core.usd(p.value)}</span></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding-top:12px;border-top:1px solid #191928;">
+        <span style="font-size:13px;color:#888;">Unrealized P&amp;L</span>
+        <span class="pnl ${pnlCls}">${pnlText}</span>
+      </div>
+      <div class="pos-foot">
+        <span>${p.endDate ? 'Resolves ' + Core.esc(String(p.endDate).slice(0, 10)) : 'Open market'}</span>
+        ${p.redeemable
+          ? `<a href="${link || 'https://polymarket.com/'}" target="_blank" rel="noopener">Claim on Polymarket ↗</a>`
+          : (link && (p.eventSlug || p.slug) ? `<a href="${link}" target="_blank" rel="noopener">View market ↗</a>` : '<span></span>')}
+      </div>
+    </div>`;
+}
+
+function renderPositions() {
+  const grid = document.getElementById('portfolioGrid');
+  if (!grid) return;
+  if (!W.eoa) {
+    grid.innerHTML = `
+      <div class="empty-state" id="portfolioEmpty">
+        <strong>🔌 No wallet connected</strong><br>
+        Connect your Rabby wallet to pull your live Polymarket positions.<br>
+        <span style="font-size:12px;color:#555;">Positions are read from data-api.polymarket.com · orders from the authenticated CLOB stream.</span>
+      </div>`;
+    return;
+  }
+  const rows = displayPositions();
+  if (rows.length === 0) {
+    grid.innerHTML = `
+      <div class="empty-state">
+        <strong>No open positions</strong><br>
+        Wallet <span style="font-family:ui-monospace,Menlo,monospace;color:#888;">${Core.esc(Core.shortAddr(W.wallet))}</span> has no open Polymarket positions.<br>
+        <span style="font-size:12px;color:#555;">If you expected some, check the wallet address under “Using a different Polymarket wallet address?” above.</span>
+      </div>`;
+    return;
+  }
+  const LIMIT = 60;
+  const shown = W.showAllPositions ? rows : rows.slice(0, LIMIT);
+  let html = shown.map(renderPositionCard).join('');
+  if (rows.length > LIMIT && !W.showAllPositions) {
+    html += `<div class="empty-state" style="grid-column:1/-1;padding:16px;">
+      Showing the top ${LIMIT} of ${rows.length} positions by value
+      <button class="btn-ghost" style="margin-left:8px;" onclick="showAllPositions()">Show all ${rows.length}</button>
+    </div>`;
+  }
+  grid.innerHTML = html;
+}
+
+function showAllPositions() {
+  W.showAllPositions = true;
+  renderPositions();
+}
+
+function updateSummary() {
+  const rows = displayPositions();
+  const s = Core.summarize(rows);
+  const valEl = document.getElementById('currentValue');
+  const costEl = document.getElementById('portfolioCost');
+  const pnlEl = document.getElementById('portfolioPnl');
+  const pnlPctEl = document.getElementById('portfolioPnlPct');
+  const countEl = document.getElementById('positionCount');
+  const subEl = document.getElementById('positionSub');
+  if (!valEl || !costEl || !pnlEl || !pnlPctEl || !countEl || !subEl) return;
+
+  if (!W.eoa) {
+    valEl.textContent = '—';
+    costEl.textContent = 'connect wallet to load positions';
+    pnlEl.textContent = '—';
+    pnlEl.style.color = '';
+    pnlPctEl.textContent = 'mark-to-market';
+    countEl.textContent = '—';
+    subEl.textContent = 'live from Polymarket Data API';
+    return;
+  }
+  valEl.textContent = Core.usd(s.value);
+  costEl.textContent = rows.length ? `${Core.usd(s.cost)} cost basis` : 'no open positions';
+  pnlEl.textContent = (s.pnl >= 0 ? '+' : '-') + '$' + Math.abs(s.pnl).toFixed(2);
+  pnlEl.style.color = s.pnl > 0.005 ? '#4ade80' : s.pnl < -0.005 ? '#ef4444' : '#e0e0e0';
+  pnlPctEl.textContent = rows.length
+    ? `${Core.pctStr(s.pnlPct)} vs cost${s.redeemable ? ` · ${s.redeemable} redeemable` : ''}`
+    : 'mark-to-market';
+  countEl.textContent = String(s.count);
+  const nOrders = W.orders.length;
+  subEl.textContent = W.creds
+    ? `${nOrders} open order${nOrders === 1 ? '' : 's'}`
+    : 'live from Polymarket Data API';
+}
+
+async function refreshLivePrices() {
+  if (!W.eoa || W.positions.length === 0) return;
+  // Only live OPEN tokens with a real quote: resolved/redeemable tokens are delisted from CLOB (404).
+  const liveTokens = W.positions.filter(p => p.tokenId && p.status === 'OPEN' && p.cur > 0 && p.cur < 1);
+  const tokens = [...new Set(liveTokens.map(p => p.tokenId))].slice(0, 60);
+  const results = await Promise.all(tokens.map(async id => {
+    try {
+      const d = await apiGet(`${CLOB}/midpoint?token_id=${encodeURIComponent(id)}`);
+      const px = parseFloat(d.mid);
+      return (Number.isFinite(px) && px >= 0 && px <= 1) ? [id, px] : null;
+    } catch (e) { return null; }
+  }));
+  let changed = false;
+  for (const r of results) {
+    if (!r) continue;
+    const [id, px] = r;
+    if (W.prices[id] == null || Math.abs(W.prices[id] - px) > 0.0005) {
+      W.prices[id] = px;
+      changed = true;
+    }
+  }
+  if (changed) { renderPositions(); updateSummary(); }
+}
+
+async function refreshPositions() {
+  if (!W.eoa || !W.wallet || W.busyPos) return;
+  W.busyPos = true;
+  try {
+    const rows = await fetchAllPositions(W.wallet);
+    if (!W.eoa || !W.wallet) return;
+    W.positions = rows.map(Core.normalizePosition).sort((a, b) => b.value - a.value);
+    W.prices = {};
+    W.lastPosAt = Date.now();
+    renderPositions();
+    updateSummary();
+    refreshLivePrices();
+  } catch (e) {
+    if (W.positions.length === 0) {
+      const grid = document.getElementById('portfolioGrid');
+      if (grid) grid.innerHTML = `<div class="pf-error">⚠️ Could not load positions: ${Core.esc((e && e.message) || e)}<br><span style="font-size:12px;color:#888;">Check your connection, or try another Polymarket wallet address.</span></div>`;
+    }
+    setNotice(`Position fetch failed: ${Core.esc((e && e.message) || e)}`);
+  } finally {
+    W.busyPos = false;
+    updateFooter();
+  }
 }
 
 async function refreshPortfolio() {
+  if (!W.eoa) { setNotice('Connect Rabby first.'); return; }
   const btn = document.getElementById('pfRefreshBtn');
-  const grid = document.getElementById('portfolioGrid');
-  btn.classList.add('loading');
-  btn.disabled = true;
-
+  if (btn) { btn.classList.add('loading'); btn.disabled = true; }
   try {
-    let totalCost = 0, totalValue = 0, filledCount = 0;
-    let cardsHtml = '';
+    await refreshPositions();
+    if (W.creds) await refreshOrders();
+  } finally {
+    if (btn) { btn.classList.remove('loading'); btn.disabled = false; }
+    updateFooter();
+  }
+}
 
-    for (const pos of POSITIONS) {
+// ========================================================================
+// OPEN ORDERS (CLOB L1 → L2 auth, user stream + polling)
+// ========================================================================
+async function l2Headers(method, path, body) {
+  if (!W.creds || !W.eoa) throw new Error('No order credentials');
+  const ts = Math.floor(Date.now() / 1000);
+  const sig = await Core.hmacSign(W.creds.secret, Core.l2Message(ts, method, path, body));
+  return {
+    POLY_ADDRESS: W.eoa,
+    POLY_SIGNATURE: sig,
+    POLY_TIMESTAMP: String(ts),
+    POLY_API_KEY: W.creds.apiKey,
+    POLY_PASSPHRASE: W.creds.passphrase
+  };
+}
+
+async function clobJson(url, options) {
+  const resp = await fetch(url, options);
+  if (!resp.ok) {
+    const text = await resp.text().catch(() => '');
+    const err = new Error(`${resp.status} ${text.slice(0, 140)}`.trim());
+    err.status = resp.status;
+    throw err;
+  }
+  return resp.json();
+}
+
+async function fetchOpenOrders() {
+  const errors = [];
+  const collected = [];
+  let anyOk = false;
+
+  // Deposit-wallet accounts: wallet-wide open orders (403 when the account has no deposit wallet).
+  try {
+    let cursor = null, pages = 0;
+    do {
+      const path = '/data/wallet-open-orders';
+      const headers = await l2Headers('GET', path);
+      const url = `${CLOB}${path}` + (cursor ? `?cursor=${encodeURIComponent(cursor)}` : '');
+      const j = await clobJson(url, { headers });
+      if (Array.isArray(j.data)) collected.push(...j.data);
+      cursor = j.next_cursor || '';
+      pages++;
+    } while (cursor && pages < 4);
+    anyOk = true;
+  } catch (e) { errors.push(e); }
+
+  // API-key owner's live orders (Safe / proxy / EOA accounts).
+  try {
+    let cursor = null, pages = 0;
+    do {
+      const path = '/data/orders';
+      const headers = await l2Headers('GET', path);
+      const url = `${CLOB}${path}` + (cursor ? `?next_cursor=${encodeURIComponent(cursor)}` : '');
+      const j = await clobJson(url, { headers });
+      if (Array.isArray(j.data)) collected.push(...j.data);
+      cursor = j.next_cursor || '';
+      pages++;
+    } while (cursor && cursor !== 'LTE=' && pages < 4);
+    anyOk = true;
+  } catch (e) { errors.push(e); }
+
+  if (!anyOk) {
+    const authErr = errors.find(e => e && e.status === 401) || errors[0];
+    throw authErr || new Error('No order endpoint reachable');
+  }
+  return collected;
+}
+
+async function fetchMarketInfo(conditionId) {
+  const key = String(conditionId);
+  if (W.marketCache[key]) return W.marketCache[key];
+  try {
+    const m = await apiGet(`${CLOB}/markets/${encodeURIComponent(key)}`);
+    const byAsset = {};
+    for (const t of (m.tokens || [])) byAsset[String(t.token_id)] = t.outcome;
+    const info = { title: m.question || m.title || null, slug: m.market_slug || null, byAsset };
+    W.marketCache[key] = info;
+    return info;
+  } catch (e) {
+    const info = { title: null, slug: null, byAsset: {} };
+    W.marketCache[key] = info;
+    return info;
+  }
+}
+
+async function enableOrderTracking() {
+  if (!W.eoa || !W.provider) { setNotice('Connect Rabby first.'); return; }
+  const btn = document.getElementById('pfEnableOrdersBtn');
+  if (btn) { btn.disabled = true; btn.textContent = 'Waiting for signature…'; }
+  setNotice(null);
+  try {
+    try {
+      const cid = await W.provider.request({ method: 'eth_chainId' });
+      if (String(cid).toLowerCase() !== '0x89') {
+        await W.provider.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: '0x89' }] });
+        W.chainId = '0x89';
+      }
+    } catch (e) {
+      // Chain switch declined: ClobAuth pins chainId 137 in its domain, signing can still proceed.
+      if (e && e.code === 4001) { throw e; }
+    }
+
+    const ts = Math.floor(Date.now() / 1000);
+    const typed = Core.clobAuthTypedData(W.eoa, ts, 0);
+    const sig = await W.provider.request({
+      method: 'eth_signTypedData_v4',
+      params: [W.eoa, JSON.stringify(typed)]
+    });
+    const l1 = {
+      POLY_ADDRESS: W.eoa,
+      POLY_SIGNATURE: sig,
+      POLY_TIMESTAMP: String(ts),
+      POLY_NONCE: '0'
+    };
+
+    let creds = null;
+    let deriveMsg = '';
+    try {
+      creds = await clobJson(`${CLOB}/auth/derive-api-key`, { headers: l1 });
+    } catch (e) {
+      deriveMsg = (e && e.message) || '';
+    }
+    if (!creds || !creds.apiKey || !creds.secret) {
       try {
-        // Settled positions have no CLOB token left (it 404s after resolution),
-        // so use the recorded payout instead of a network fetch.
-        const currentPrice = pos.resolved ? pos.finalPrice : await fetchPrice(pos.tokenId);
-        const cost = pos.shares * pos.entryPrice;
-        const value = pos.shares * currentPrice;
-        totalCost += cost;
-        totalValue += value;
-        if (pos.shares > 0 && !pos.resolved) filledCount++;
-        LIVE_PRICES[pos.id] = currentPrice;
-        cardsHtml += renderCard(pos, currentPrice);
+        creds = await clobJson(`${CLOB}/auth/api-key`, { method: 'POST', headers: l1 });
       } catch (e) {
-        cardsHtml += `
-          <div class="card ${pos.id === 'max' ? 'f1-max' : pos.id === 'pia' ? 'f1-pia' : 'btc'}">
-            <div class="card-header">
-              <div class="card-title">${pos.title}</div>
-              <div class="card-category ${pos.category === 'F1' ? 'cat-f1' : 'cat-crypto'}">${pos.category}</div>
-            </div>
-            <div style="padding:30px 0;text-align:center;color:#555;font-size:14px;">
-              ⚠️ Could not fetch live data<br>
-              <span style="font-size:12px;">Check your internet connection</span>
-            </div>
-            <div class="info-row">
-              <span>Entry: ${(pos.entryPrice * 100).toFixed(1)}¢</span>
-              <span>${pos.resolveStr || 'Resolves ~Dec 2026'}</span>
-            </div>
-          </div>
-        `;
+        throw new Error(`CLOB auth failed: ${((e && e.message) || deriveMsg || '').slice(0, 160)}`);
       }
     }
-
-    grid.innerHTML = cardsHtml;
-
-    document.getElementById('totalInvested').textContent = doll(totalCost);
-    document.getElementById('currentValue').textContent = doll(totalValue);
-    const totalPnl = totalValue - totalCost;
-    const pnlEl = document.getElementById('pnlSummary');
-    pnlEl.textContent = totalPnl >= 0 ? `+${doll(totalPnl)} ↗` : `${doll(totalPnl)} ↘`;
-    pnlEl.style.color = totalPnl >= 0 ? '#4ade80' : '#ef4444';
-    document.getElementById('positionCount').textContent = filledCount;
-    renderPortfolioAlert();
-
-    if (totalPnl > 0) {
-      document.querySelectorAll('.summary-card').forEach(c => c.classList.add('flash-green'));
-      setTimeout(() => document.querySelectorAll('.summary-card').forEach(c => c.classList.remove('flash-green')), 700);
+    if (!creds || !creds.apiKey || !creds.secret || !creds.passphrase) {
+      throw new Error('CLOB returned incomplete credentials');
     }
-
-    const now = new Date();
-    document.getElementById('pfLastUpdated').textContent =
-      `Last updated: ${now.toLocaleDateString()} ${now.toLocaleTimeString()} · Data from Polymarket CLOB API`;
-  } finally {
-    btn.classList.remove('loading');
-    btn.disabled = false;
+    if (!W.eoa) return;
+    W.creds = creds;
+    sessionStorage.setItem(CREDS_PREFIX + W.eoa.toLowerCase(), JSON.stringify(creds));
+    renderWalletBar();
+    await refreshOrders();
+    if (W.creds && W.eoa) connectUserStream();
+    updateSummary();
+  } catch (e) {
+    if (e && e.code === 4001) setNotice('Signature cancelled — order tracking was not enabled.');
+    else setNotice('Could not enable order tracking: ' + Core.esc((e && e.message) || e));
+    renderWalletBar();
   }
 }
 
-/**
- * Data-driven alert strip. It used to be a hardcoded sentence about a June limit
- * order that had long since resolved, still quoting a 5.9¢ price. Now it reads the
- * live values it just fetched and stays hidden when there is nothing to say.
- */
-function renderPortfolioAlert() {
-  const el = document.getElementById('pfAlert');
+function forgetCreds(silent) {
+  W.creds = null;
+  if (W.eoa) sessionStorage.removeItem(CREDS_PREFIX + W.eoa.toLowerCase());
+  closeUserStream();
+  setOrderMode('off');
+  renderWalletBar();
+  renderOrders();
+  updateSummary();
+  if (!silent) setNotice(null);
+}
+
+function setOrderMode(mode) {
+  const el = document.getElementById('orderMode');
   if (!el) return;
-  const settled = POSITIONS.filter(p => p.resolved);
-  const dead = POSITIONS.filter(p => !p.resolved && p.shares > 0 && LIVE_PRICES[p.id] != null
-                                     && p.shares * LIVE_PRICES[p.id] < 0.1 * p.shares * p.entryPrice);
-  if (dead.length === 0 && settled.length === 0) { el.style.display = 'none'; el.innerHTML = ''; return; }
-  const parts = [];
-  if (settled.length) {
-    const lost = settled.reduce((s, p) => s + p.shares * (p.entryPrice - (p.finalPrice || 0)), 0);
-    const who = settled.map(p => p.title.includes('→') ? p.title.split('→')[0].trim() : p.title).join(' + ');
-    parts.push(`✅ <strong>Settled:</strong> ${who} expired worthless — realised loss $${lost.toFixed(2)}.`);
-  }
-  if (dead.length) {
-    const who = dead.map(p => {
-      const px = LIVE_PRICES[p.id];
-      const pnl = p.shares * (px - p.entryPrice);
-      const name = p.title.includes('→') ? p.title.split('→')[0].trim() : p.title;
-      return `<strong>${name}</strong> ${(px * 100).toFixed(2)}¢ (${pnl >= 0 ? '+' : '−'}$${Math.abs(pnl).toFixed(2)})`;
-    });
-    parts.push(`⚡ <strong>Written off:</strong> ${who.join(' · ')} — the market has priced these out. `
-             + `Salvage value: $${dead.reduce((s, p) => s + p.shares * LIVE_PRICES[p.id], 0).toFixed(2)}.`);
-  }
-  el.style.display = '';
-  el.innerHTML = parts.join(' ');
+  W.wsStatus = mode;
+  el.className = 'live-pill ' + (mode === 'live' ? 'live' : mode === 'poll' ? 'poll' : 'off');
+  const text = mode === 'live' ? 'live stream' : mode === 'poll' ? 'polling · 5s' : (W.eoa ? 'orders off' : 'not connected');
+  el.innerHTML = '<span class="live-dot"></span>' + text;
 }
 
-// Live prices from the last portfolio fetch, keyed by position id.
-const LIVE_PRICES = {};
+async function refreshOrders() {
+  if (!W.eoa || !W.creds || W.busyOrd) return;
+  W.busyOrd = true;
+  try {
+    const raw = await fetchOpenOrders();
+    if (!W.eoa || !W.creds) return;
+    const byId = new Map();
+    for (const o of raw) byId.set(String(o.id || JSON.stringify(o)), o);
+    const list = [...byId.values()];
+
+    const missing = [...new Set(list.map(o => o.market).filter(cid => cid && !W.marketCache[cid]))];
+    await Promise.all(missing.slice(0, 12).map(cid => fetchMarketInfo(cid)));
+    if (!W.eoa || !W.creds) return;
+
+    const posByAsset = {};
+    for (const p of W.positions) posByAsset[p.tokenId] = p;
+
+    const orders = list.map(o => {
+      const info = W.marketCache[o.market] || {};
+      const asset = String(o.asset_id || '');
+      const pos = posByAsset[asset];
+      const outcome = o.outcome || (info.byAsset && info.byAsset[asset]) || (pos && pos.outcome) || '';
+      const title = info.title || (pos && pos.title) || null;
+      return Core.normalizeOrder(o, { title, outcome, slug: info.slug || null });
+    });
+    orders.sort((a, b) => Core.orderTime(b.createdAt) - Core.orderTime(a.createdAt));
+    W.orders = orders;
+    W.lastOrdAt = Date.now();
+    W.orderError = null;
+    if (W.wsStatus === 'off') setOrderMode('poll');
+    renderOrders();
+    updateSummary();
+  } catch (e) {
+    if (e && e.status === 401) {
+      forgetCreds(true);
+      setNotice('Your Polymarket order key was rejected (401). Click “Enable live orders” to sign again.');
+    } else {
+      W.orderError = (e && e.message) || String(e);
+    }
+    renderOrders();
+  } finally {
+    W.busyOrd = false;
+    updateFooter();
+  }
+}
+
+function renderOrders() {
+  const host = document.getElementById('ordersContainer');
+  if (!host) return;
+  if (!W.eoa) {
+    host.innerHTML = `<div class="empty-state">Connect your wallet, then click <strong>Enable live orders</strong> to sign a free message and stream your open orders.</div>`;
+    return;
+  }
+  if (!W.creds) {
+    host.innerHTML = `<div class="empty-state">
+      <strong>Live order tracking is off</strong><br>
+      Sign a free, gasless message to let this page read your Polymarket open orders.<br>
+      <span style="font-size:12px;color:#555;">No transaction, no spending approval — the key lives only in this tab's session storage.</span><br><br>
+      <button class="btn-primary" onclick="enableOrderTracking()">Enable live orders</button>
+    </div>`;
+    return;
+  }
+  if (W.orders.length === 0) {
+    if (W.orderError) {
+      host.innerHTML = `<div class="pf-error">⚠️ Could not load open orders: ${Core.esc(W.orderError)}<br>
+        <span style="font-size:12px;color:#888;">Your key is active but the CLOB API didn't answer. Retrying automatically…</span></div>`;
+    } else {
+      host.innerHTML = `<div class="empty-state"><strong>No open orders</strong><br><span style="font-size:12px;color:#555;">Tracking live — new or filled orders appear here automatically.</span></div>`;
+    }
+    return;
+  }
+  const rows = W.orders.map(o => {
+    const title = o.title || ('Market ' + Core.shortAddr(o.market || o.assetId));
+    const link = o.slug ? `https://polymarket.com/market/${encodeURIComponent(o.slug)}` : null;
+    const titleHtml = link
+      ? `<a href="${link}" target="_blank" rel="noopener">${Core.esc(title)}</a>`
+      : Core.esc(title);
+    const sideCls = o.side === 'SELL' ? 'sell' : 'buy';
+    const outCls = o.outcome === 'YES' ? 'yes' : 'no';
+    const matchedPct = o.original > 0 ? Math.min(100, (o.matched / o.original) * 100) : 0;
+    const expiry = (o.expiration && String(o.expiration) !== '0') ? Core.fmtDateTime(o.expiration) : (o.orderType || 'GTC');
+    return `<tr data-order-id="${Core.esc(o.id)}">
+      <td class="ord-title" title="${Core.esc(title)}">${titleHtml}</td>
+      <td><span class="side-badge ${sideCls}">${Core.esc(o.side)}</span></td>
+      <td>${o.outcome ? `<span class="outcome-pill ${outCls}">${Core.esc(o.outcome)}</span>` : '—'}</td>
+      <td style="font-weight:600;">${Core.cents(o.price)}</td>
+      <td>
+        <div class="order-remaining">${Core.fmtNum(o.remaining)} <span style="color:#555;font-weight:400;">of ${Core.fmtNum(o.original)}</span></div>
+        <div class="order-matched">${Core.fmtNum(o.matched)} matched</div>
+        <div class="mini-bar"><span style="width:${matchedPct.toFixed(1)}%"></span></div>
+      </td>
+      <td>${Core.usd(o.value)}</td>
+      <td style="color:#888;white-space:nowrap;">${Core.esc(Core.fmtDateTime(o.createdAt))}</td>
+      <td><span class="order-live">● ${Core.esc(o.status)}</span><div style="font-size:11px;color:#666;margin-top:2px;">${Core.esc(expiry)}</div></td>
+    </tr>`;
+  }).join('');
+  host.innerHTML = `
+    <div class="orders-wrap">
+      <table class="orders-table">
+        <thead><tr>
+          <th>Market</th><th>Side</th><th>Outcome</th><th>Price</th><th>Size</th><th>Value</th><th>Placed</th><th>Status</th>
+        </tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>`;
+}
+
+function closeUserStream() {
+  if (W.ws) {
+    const ws = W.ws;
+    W.ws = null;
+    ws.onopen = ws.onmessage = ws.onclose = ws.onerror = null;
+    try { ws.close(); } catch (e) { /* ignore */ }
+  }
+}
+
+function connectUserStream() {
+  if (!W.creds || !W.eoa) return;
+  closeUserStream();
+  let ws;
+  try { ws = new WebSocket(WS_USER); } catch (e) { setOrderMode('poll'); return; }
+  W.ws = ws;
+  ws.onopen = () => {
+    if (W.ws !== ws) { try { ws.close(); } catch (e) {} return; }
+    try {
+      ws.send(JSON.stringify({
+        auth: { apiKey: W.creds.apiKey, secret: W.creds.secret, passphrase: W.creds.passphrase },
+        type: 'user'
+      }));
+    } catch (e) { /* onclose falls back to polling */ }
+    W.wsFailures = 0;
+    setOrderMode('live');
+  };
+  ws.onmessage = (ev) => {
+    if (W.ws !== ws) return;
+    let data;
+    try { data = JSON.parse(ev.data); } catch (e) { return; }
+    const arr = Array.isArray(data) ? data : [data];
+    let needOrders = false, needPositions = false;
+    for (const m of arr) {
+      if (!m || typeof m !== 'object') continue;
+      const type = String(m.type || m.event_type || '').toLowerCase();
+      if (type === 'order') needOrders = true;
+      else if (type === 'trade') { needOrders = true; needPositions = true; }
+    }
+    if (needOrders) scheduleOrderRefresh();
+    if (needPositions) schedulePositionsRefresh();
+  };
+  ws.onerror = () => { try { ws.close(); } catch (e) { /* ignore */ } };
+  ws.onclose = () => {
+    if (W.ws !== ws) return;
+    W.ws = null;
+    if (!W.creds || !W.eoa) { setOrderMode('off'); return; }
+    W.wsFailures = (W.wsFailures || 0) + 1;
+    setOrderMode('poll');
+    if (W.wsFailures <= 5) {
+      const delay = Math.min(30000, 3000 * W.wsFailures);
+      setTimeout(() => {
+        if (W.creds && W.eoa && !W.ws && W.wsStatus === 'poll') connectUserStream();
+      }, delay);
+    }
+  };
+}
+
+function scheduleOrderRefresh() {
+  clearTimeout(ordRefreshTimer);
+  ordRefreshTimer = setTimeout(() => { refreshOrders(); }, 300);
+}
+function schedulePositionsRefresh() {
+  clearTimeout(posRefreshTimer);
+  posRefreshTimer = setTimeout(() => { refreshPositions(); }, 1200);
+}
+
+function startPolling() {
+  stopPolling();
+  W.timer = setInterval(() => {
+    if (!W.eoa || document.visibilityState === 'hidden') return;
+    W.clock++;
+    if (W.clock % 3 === 0 && !W.busyPos) refreshPositions();
+    if (W.positions.length && !W.busyPos) refreshLivePrices();
+    if (W.creds && !W.busyOrd && (W.wsStatus !== 'live' || W.clock % 3 === 0)) refreshOrders();
+  }, 5000);
+}
+function stopPolling() {
+  if (W.timer) { clearInterval(W.timer); W.timer = null; }
+}
+
+function updateFooter() {
+  const el = document.getElementById('pfLastUpdated');
+  if (!el) return;
+  if (!W.eoa) {
+    el.textContent = 'Not connected · sources: Polymarket Data API v2 + CLOB';
+    return;
+  }
+  const parts = [];
+  if (W.lastPosAt) parts.push(`positions ${new Date(W.lastPosAt).toLocaleTimeString()}`);
+  if (W.lastOrdAt) parts.push(`orders ${new Date(W.lastOrdAt).toLocaleTimeString()}`);
+  el.textContent = `Last updated: ${parts.join(' · ') || 'loading…'} · wallet ${Core.shortAddr(W.wallet)} · Data API v2 + CLOB`;
+}
+
+async function initPortfolio() {
+  const p = Core.pickProvider(window.ethereum);
+  if (p) {
+    W.provider = p;
+    W.providerLabel = Core.providerLabel(p);
+    bindProviderEvents(p);
+    try { W.chainId = String(await p.request({ method: 'eth_chainId' })); } catch (e) { /* ignore */ }
+    renderWalletBar();
+    const last = localStorage.getItem(EOA_KEY);
+    if (last) {
+      try {
+        const accounts = await p.request({ method: 'eth_accounts' });
+        const a = accounts && accounts[0];
+        if (a && a.toLowerCase() === last.toLowerCase()) { await setWallet(a); return; }
+      } catch (e) { /* ignore */ }
+    }
+  }
+  renderWalletBar();
+  updateFooter();
+}
+
+// Test / debug hook (used by scripts/browser_check.js).
+window.PM = {
+  Core, state: W,
+  connect: connectRabby, disconnect: disconnectWallet, setWallet,
+  refreshPortfolio, refreshPositions, refreshOrders, refreshLivePrices,
+  enableOrders: enableOrderTracking, forgetCreds,
+  renderWalletBar, renderOrders, l2Headers, showAllPositions
+};
 
 // ========================================================================
 // SCANNER — Find scalp + asymmetric opportunities
@@ -1130,7 +2094,7 @@ updateClock();
 // ========================================================================
 // INIT
 // ========================================================================
-refreshPortfolio();
+initPortfolio();
 // Don't auto-run scanner on page load — it runs when user clicks the tab
 document.getElementById('scannerResults').innerHTML =
   '<div class="scan-empty">🔍 Click <strong>"Scan Now"</strong> or switch to this tab to find live opportunities</div>';
