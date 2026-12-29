@@ -167,6 +167,50 @@ check("b64UrlDecode round-trips through b64UrlEncode (padding preserved)",
     Core.orderTime(1798541264) === 1798541264000 &&
     Core.orderTime("2026-12-29T00:00:00Z") === Date.parse("2026-12-29T00:00:00Z"));
 
+  // ---- PnL history helpers + range presets ----
+  check("PNL_RANGES covers 1H to MAX with valid API intervals/fidelities",
+    Object.keys(Core.PNL_RANGES).join(",") === "1H,6H,24H,7D,30D,MAX" &&
+    Core.PNL_RANGES["1H"].windowSec === 3600 && Core.PNL_RANGES["24H"].interval === "1d" &&
+    Core.PNL_RANGES["MAX"].interval === "all" && Core.PNL_RANGES["MAX"].windowSec === null &&
+    Object.values(Core.PNL_RANGES).every(r =>
+      ["6h", "12h", "1d", "1w", "1m", "all", "max"].includes(r.interval) &&
+      ["1h", "3h", "12h", "18h", "1d"].includes(r.fidelity)));
+  const series = Core.normalizePnlSeries({ data: { points: [
+    { timestamp: 200, trade_pnl: 12.5, realized_pnl: 10, unrealized_pnl: 2.5, wallet_income: 1 },
+    { timestamp: 100, trade_pnl: 8, realized_pnl: 6, unrealized_pnl: 2 },
+    { timestamp: 200, trade_pnl: 14, realized_pnl: 11, unrealized_pnl: 3 },
+    { timestamp: 300, position_pnl: 7 },
+    { timestamp: 400 },
+  ] } });
+  check("normalizePnlSeries sorts, dedupes, prefers trade_pnl then position_pnl",
+    series.length === 3 && series[0].t === 100 && series[1].t === 200 && series[2].t === 300 &&
+    near(series[1].v, 14) && series[1].r === 11 && series[1].u === 3 && series[1].i === null &&
+    near(series[2].v, 7) && series[0].i === null);
+  const merged = Core.mergePnlSeries(
+    [{ t: 100, v: 1 }, { t: 200, v: 2 }],
+    [{ t: 200, v: 2.5, live: true }, { t: 230, v: 3, live: true }, { t: null, v: 4 }]);
+  check("mergePnlSeries merges live points, sorts, prefers live at equal t, drops invalid",
+    merged.length === 3 && merged[1].t === 200 && near(merged[1].v, 2.5) && merged[1].live === true &&
+    near(merged[2].v, 3) && merged[2].t === 230);
+  const ch = Core.pnlChange([{ v: 100 }, { v: 125.5 }]);
+  check("pnlChange computes absolute + percent change",
+    near(ch.abs, 25.5) && near(ch.pct, 25.5) && ch.first === 100 && ch.last === 125.5);
+  check("pnlChange handles zero base (pct null)", Core.pnlChange([{ v: 0 }, { v: 5 }]).pct === null);
+  const dm = Core.pnlDomain([{ v: 10 }, { v: 20 }]);
+  check("pnlDomain pads min/max by 8%", dm.lo < 10 && dm.hi > 20 && near(dm.hi - dm.lo, 10 * 1.16, 1e-6));
+  const flat = Core.pnlDomain([{ v: 50 }, { v: 50 }]);
+  check("pnlDomain widens flat series without NaN",
+    flat.hi > flat.lo && Number.isFinite(flat.lo) && Number.isFinite(flat.hi));
+  check("pnlUsd formats signed thousands",
+    Core.pnlUsd(306947.2645) === "+$306,947.26" && Core.pnlUsd(-1234.5) === "-$1,234.50" &&
+    Core.pnlUsd(0) === "+$0.00", Core.pnlUsd(306947.2645));
+  check("pnlAxis compacts k/M/B",
+    Core.pnlAxis(12345) === "$12.3k" && Core.pnlAxis(-2500000) === "-$2.5M" &&
+    Core.pnlAxis(1500) === "$1.5k" && Core.pnlAxis(42) === "$42");
+  check("pnlAxis keeps tight-range tick labels distinct via step",
+    Core.pnlAxis(306950, 40) === "$306.95k" && Core.pnlAxis(316600, 35000) === "$317k" &&
+    Core.pnlAxis(306950, 40) !== Core.pnlAxis(306900, 40));
+
   // display formatters
   check("usd / signedUsd / cents / pctStr",
     Core.usd(-1.5) === "-$1.50" && Core.usd(23350.663) === "$23350.66" &&
@@ -218,6 +262,42 @@ check("b64UrlDecode round-trips through b64UrlEncode (padding preserved)",
   check("sessionStorage scoped key for CLOB creds", /CREDS_PREFIX\s*=\s*'pm_clob_creds_'/.test(js));
   check("no undefined placeholder ids in templates",
     !/id="undefined"|id="NaN"/.test(html));
+
+  // ---- PnL chart wiring ----
+  check("portfolio PnL chart markup present (canvas, ranges 1H..MAX, header, empty state)",
+    ["pnlPanel", "pnlRanges", "pnlCanvas", "pnlTip", "pnlEmpty", "pnlNow", "pnlChange", "pnlMeta", "pnlLiveState"]
+      .every(id => staticIds.has(id)) &&
+    ["1H", "6H", "24H", "7D", "30D", "MAX"].every(r =>
+      new RegExp('data-range="' + r + '"').test(markup) && new RegExp("setPnlRange\\('" + r + "'\\)").test(markup)));
+  check("PnL chart reads Data API v2 /user-pnl with per-range interval/fidelity",
+    /\/user-pnl\?user=\$\{encodeURIComponent\(wallet\)\}&interval=\$\{cfg\.interval\}&fidelity=\$\{cfg\.fidelity\}/.test(js) &&
+    /Core\.PNL_RANGES/.test(js) && /function loadPnlSeries\(range\)/.test(js));
+  check("PnL chart persists live samples + redraws on resize/live ticks",
+    /PNL_SAMPLE_KEY\s*=\s*'pm_pnl_samples_'/.test(js) && /savePnlSamples\(\)/.test(js) &&
+    /localStorage\.setItem\(PNL_SAMPLE_KEY/.test(js) &&
+    /window\.addEventListener\('resize', \(\) => \{ renderPnlChart\(\); \}\)/.test(js) &&
+    /updatePnlLive\(\)/.test(js));
+  check("PnL chart drawn in-page on canvas, no external chart library",
+    /getContext\('2d'\)/.test(js) && !/Chart\.js|chart\.js|cdn\.js|unpkg\.com|jsdelivr\.net/i.test(html));
+
+  // ---- scanner deep links ----
+  check("every KNOWN_MARKETS entry carries a market slug",
+    (() => {
+      const a = js.indexOf("// __KNOWN_MARKETS_START__"), b = js.indexOf("// __KNOWN_MARKETS_END__");
+      if (a < 0 || b <= a) return false;
+      const block = js.slice(a, b);
+      const entries = block.match(/\{ id: '/g) || [];
+      const slugs = block.match(/slug: '[^']+'/g) || [];
+      return entries.length > 0 && entries.length === slugs.length;
+    })());
+  check("scanner rows + cards link to polymarket.com/market/<slug> in a new tab",
+    /function opportunityUrl\(c\)/.test(js) && /polymarket\.com\/market\//.test(js) &&
+    /<tr class="scan-row" data-href="\$\{Core\.esc\(href\)\}" onclick="openOpportunity\(this, event\)">/.test(js) &&
+    /<a class="scan-link" href="\$\{Core\.esc\(href\)\}" target="_blank" rel="noopener">/.test(js) &&
+    /<a class="scan-card" href="\$\{Core\.esc\(href\)\}" target="_blank" rel="noopener">/.test(js) &&
+    /function openOpportunity\(el, ev\)/.test(js));
+  check("fetchMarketData passes the real market slug through",
+    /slug: mk\.slug \|\| ''/.test(js) && !/slug: mk\.id/.test(js));
 
   console.log("\n" + (fail === 0 ? "\x1b[32mGREEN\x1b[0m" : "\x1b[31mRED\x1b[0m") +
     ` — ${pass} passed, ${fail} failed`);

@@ -351,13 +351,15 @@ function hmacReference(ts, method, path) {
       empty: !!document.querySelector('#portfolioGrid .empty-state'),
       summary: Array.prototype.map.call(document.querySelectorAll('.summary-card .value'), e => e.textContent),
       orderMode: (document.getElementById('orderMode') || {}).textContent || '',
-      ordersCta: (document.getElementById('ordersContainer') || {}).textContent || ''
+      ordersCta: (document.getElementById('ordersContainer') || {}).textContent || '',
+      pnlEmpty: (document.getElementById('pnlEmpty') || {}).textContent || ''
     }))()`);
     check("page title", /Hermes Polymarket/.test(boot.title), boot.title);
     check("disconnected: connect Rabby CTA rendered", /Connect Rabby/.test(boot.connectText) && /Connect your Rabby wallet/i.test(boot.walletTitle));
     check("disconnected: empty positions state", boot.empty === true);
     check("disconnected: summary shows em dashes", boot.summary.every(t => t === "—"), boot.summary.join("|"));
     check("disconnected: orders off + CTA", /not connected/.test(boot.orderMode) && /Enable live orders/.test(boot.ordersCta));
+    check("disconnected: PnL chart shows connect prompt", /Connect your wallet/.test(boot.pnlEmpty), boot.pnlEmpty);
 
     /* --- 2. connect Rabby + real positions ------------------------- */
     await cdp.eval("(() => { document.getElementById('pfConnectBtn').click(); return 'ok'; })()");
@@ -406,6 +408,82 @@ function hmacReference(ts, method, path) {
     check("no profile-mismatch alert", live.alert === "");
     check("Enable live orders button shown when no key", live.enableBtn === true);
     await shot("01-connected.png");
+
+    /* --- 2b. PnL chart: real history + live tail + range switching --- */
+    await waitFor(() => cdp.eval("!!(window.PM.state.pnlSeries['24H'] && window.PM.state.pnlSeries['24H'].points.length > 0 && window.PM.state.pnlAnchor)"), 30000, "PnL series 24H");
+    await sleep(300);
+    const pnl = await cdp.eval(`(() => {
+      const s = window.PM.state;
+      const c = document.getElementById('pnlCanvas');
+      const ctx = c.getContext('2d');
+      const img = ctx.getImageData(0, 0, c.width, c.height).data;
+      let ink = 0;
+      for (let i = 3; i < img.length; i += 16) if (img[i] > 10) ink++;
+      const pts = window.PM.pnlWindowPoints();
+      const geom = s.pnlGeom;
+      const hoverIdx = geom && geom.coords.length > 3 ? 3 : 0;
+      if (geom && geom.coords[hoverIdx]) {
+        const r = c.getBoundingClientRect();
+        c.dispatchEvent(new MouseEvent('mousemove', { clientX: r.left + geom.coords[hoverIdx][0], clientY: r.top + geom.coords[hoverIdx][1], bubbles: true }));
+      }
+      const tip = document.getElementById('pnlTip');
+      return {
+        range: s.pnlRange,
+        n24: s.pnlSeries['24H'].points.length,
+        nWin: pts.length,
+        lastAgeSec: pts.length ? Math.floor(Date.now() / 1000) - pts[pts.length - 1].t : null,
+        nowText: (document.getElementById('pnlNow') || {}).textContent || '',
+        chgText: (document.getElementById('pnlChange') || {}).textContent || '',
+        meta: (document.getElementById('pnlMeta') || {}).textContent || '',
+        emptyHidden: document.getElementById('pnlEmpty').style.display === 'none',
+        liveVisible: document.getElementById('pnlLiveState').style.display !== 'none',
+        canvasW: c.width, canvasH: c.height, ink,
+        tooltip: { shown: tip.style.display !== 'none', text: tip.textContent || '' },
+        activeBtn: (function () { const a = document.querySelector('#pnlRanges .pnl-range.active'); return a && a.getAttribute('data-range'); })()
+      };
+    })()`);
+    check("PnL chart loads real 24H history from Data API v2 /user-pnl",
+      pnl.n24 >= 20 && pnl.range === "24H" && pnl.activeBtn === "24H", pnl.n24 + " points");
+    check("PnL header shows signed live total + range change",
+      /^[+-]\$/.test(pnl.nowText) && /24H/.test(pnl.chgText) && /Polymarket Data API/.test(pnl.meta),
+      pnl.nowText + " · " + pnl.chgText);
+    check("PnL canvas drew the line (non-blank) with a live tail point",
+      pnl.ink > 200 && pnl.canvasW > 300 && pnl.lastAgeSec !== null && pnl.lastAgeSec <= 5 && pnl.emptyHidden && pnl.liveVisible,
+      "ink=" + pnl.ink + " age=" + pnl.lastAgeSec + "s n=" + pnl.nWin);
+    check("PnL hover tooltip shows a timestamped value",
+      pnl.tooltip.shown && /[+-]\$/.test(pnl.tooltip.text), pnl.tooltip.text.replace(/\s+/g, " ").slice(0, 70));
+    await shot("01b-pnl-chart.png");
+
+    for (const spec of [["6H", 5, 0.2], ["7D", 100, 5], ["MAX", 100, 30]]) {
+      const range = spec[0], minPts = spec[1], minDays = spec[2];
+      await cdp.eval("PM.setPnlRange('" + range + "'); 'ok'");
+      await waitFor(() => cdp.eval("!!(window.PM.state.pnlSeries['" + range + "'] && window.PM.state.pnlSeries['" + range + "'].points.length >= " + minPts + ")"), 30000, "PnL series " + range);
+      const rng = await cdp.eval("(() => { const s = window.PM.state; const ser = s.pnlSeries['" + range + "']; const act = document.querySelector('#pnlRanges .pnl-range.active'); return { range: s.pnlRange, n: ser.points.length, active: act && act.getAttribute('data-range'), spanDays: (ser.points[ser.points.length - 1].t - ser.points[0].t) / 86400 }; })()");
+      check("PnL range " + range + " fetches the matching window",
+        rng.range === range && rng.active === range && rng.spanDays >= minDays,
+        rng.n + " pts, " + rng.spanDays.toFixed(1) + "d");
+    }
+
+    await cdp.eval("PM.setPnlRange('1H'); 'ok'");
+    await waitFor(() => cdp.eval("!!(window.PM.state.pnlSeries['1H'] && window.PM.state.pnlSeries['1H'].points.length >= 4)"), 30000, "PnL series 1H");
+    await cdp.eval("PM.refreshPortfolio(); 'ok'");
+    await waitFor(() => cdp.eval("window.PM.state.pnlLive.length >= 1"), 15000, "live PnL sample");
+    const oneh = await cdp.eval(`(() => {
+      const s = window.PM.state;
+      const pts = window.PM.pnlWindowPoints();
+      const now = Math.floor(Date.now() / 1000);
+      return {
+        n: pts.length, liveN: s.pnlLive.length,
+        withinHour: pts.every(p => p.t >= now - 3600),
+        hasLiveTail: pts.length > 0 && now - pts[pts.length - 1].t <= 5,
+        stored: !!localStorage.getItem('pm_pnl_samples_${EOA.toLowerCase()}')
+      };
+    })()`);
+    check("1H view slices the last hour and appends live samples",
+      oneh.n >= 2 && oneh.withinHour && oneh.hasLiveTail && oneh.liveN >= 1,
+      oneh.n + " pts / " + oneh.liveN + " live samples");
+    check("live PnL samples persisted under signer-scoped localStorage key", oneh.stored === true);
+    await cdp.eval("PM.setPnlRange('24H'); 'ok'");
 
     /* --- 3. enable live orders (mock L1/L2 endpoints) -------------- */
     await cdp.eval("(() => { document.getElementById('pfEnableOrdersBtn').click(); return 'ok'; })()");
@@ -568,6 +646,50 @@ function hmacReference(ts, method, path) {
     check("disconnect resets wallet state + storage",
       disc.clicked && disc.eoa === null && disc.lastEoa === null && disc.empty === true &&
       disc.summary.every(t => t === "—") && /Connect your wallet/.test(disc.orders));
+
+    /* --- 6b. scanner opportunities deep-link to the market --------- */
+    const scan = await cdp.eval(`(() => {
+      window.__opened = [];
+      const realOpen = window.open;
+      window.open = function (u, t, f) { window.__opened.push([u, t, f]); return null; };
+      const host = document.getElementById('scannerResults');
+      PM.renderScannerResults(host, [
+        { question: 'Will BTC dip to $45,000 · Dec 30?', slug: 'btc-dip-45k-dec-30', volume: 12000, noP: 0.98, yesP: 0.02,
+          playType: '💰 SCALP', playLabel: '💰 Scalp', badgeClass: 'badge-scalp', resolveStr: 'Dec 30', daysLeft: 1,
+          isSafe: true, moveNeededPct: 30, safetyLabel: 'Needs -30.0% dump', safetyColor: '#4ade80',
+          book: { returnPct: 2.04, totalCost: 490 }, spotPrice: 65000, asset: 'btc' },
+        { question: 'Will ETH reach $10k?', slug: 'eth-reach-10k', volume: 5000, noP: 0.9, yesP: 0.1,
+          playType: '🎯 ASYMMETRIC', playLabel: '🎯 Asymmetric', badgeClass: 'badge-asymmetric', resolveStr: 'Dec 31', daysLeft: 2,
+          isSafe: true, moveNeededPct: 12, safetyLabel: 'Needs +12.0% pump', safetyColor: '#4ade80',
+          spotPrice: 3200, asset: 'eth' }
+      ], { btc: { usd: 65000 }, eth: { usd: 3200 } });
+      const row = host.querySelector('tr.scan-row');
+      const rowLink = host.querySelector('tr.scan-row a.scan-link');
+      const card = host.querySelector('a.scan-card');
+      if (row) row.click();
+      window.open = realOpen;
+      return {
+        rowHref: row && row.getAttribute('data-href'),
+        rowLinkHref: rowLink && rowLink.getAttribute('href'),
+        rowTarget: rowLink && rowLink.getAttribute('target'),
+        rowRel: rowLink && rowLink.getAttribute('rel'),
+        cardHref: card && card.getAttribute('href'),
+        cardTarget: card && card.getAttribute('target'),
+        cardRel: card && card.getAttribute('rel'),
+        opened: window.__opened,
+        nRows: host.querySelectorAll('tr.scan-row').length,
+        nCards: host.querySelectorAll('a.scan-card').length,
+        openLabel: !!host.querySelector('.scan-open')
+      };
+    })()`);
+    check("scanner scalp rows are clickable market deep links",
+      scan.nRows === 1 && scan.rowHref === "https://polymarket.com/market/btc-dip-45k-dec-30" &&
+      scan.rowLinkHref === scan.rowHref && scan.rowTarget === "_blank" && /noopener/.test(scan.rowRel || "") &&
+      scan.opened.some(o => o[0] === scan.rowHref && o[1] === "_blank"), scan.rowLinkHref);
+    check("scanner asymmetric cards are anchors to the market in a new tab",
+      scan.nCards === 1 && scan.cardHref === "https://polymarket.com/market/eth-reach-10k" &&
+      scan.cardTarget === "_blank" && /noopener/.test(scan.cardRel || "") && scan.openLabel,
+      scan.cardHref);
 
     /* --- 7. responsive (390px) with real cards --------------------- */
     await cdp.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: false });

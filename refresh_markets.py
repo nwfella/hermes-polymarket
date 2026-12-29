@@ -14,7 +14,9 @@ What it keeps:
   * at most N per (asset, direction, expiry), so the page stays readable
 
 Schema written per entry (matches what index.html reads):
-  id, title, asset, threshold, direction, volume, noToken, resolveIso, resolveStr
+  id, title, asset, threshold, direction, volume, noToken, resolveIso, resolveStr, slug
+`slug` is the Polymarket market slug, so the dashboard can deep-link each
+opportunity to https://polymarket.com/market/<slug>.
 `resolveIso` is the market's end date; index.html drops entries whose
 resolveIso has passed, so a stale list degrades honestly instead of lying.
 
@@ -32,6 +34,7 @@ import shutil
 import sys
 import urllib.parse
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 
 GAMMA = "https://gamma-api.polymarket.com"
 CLOB = "https://clob.polymarket.com"
@@ -169,8 +172,8 @@ def section(label, entries, priced):
                e["direction"], e["volume"])
         )
         lines.append(
-            "    noToken: '%s', resolveIso: '%s', resolveStr: '%s' },  // No mid %.3f"
-            % (e["noToken"], e["end"], e["resolveStr"], mid)
+            "    noToken: '%s', resolveIso: '%s', resolveStr: '%s', slug: '%s' },  // No mid %.3f"
+            % (e["noToken"], e["end"], e["resolveStr"], (e.get("slug") or "").replace("'", "\\'"), mid)
         )
     return lines
 
@@ -186,16 +189,26 @@ def main():
     found = discover()
     print(f"discovered {len(found)} open markets", file=sys.stderr)
 
-    priced, groups = {}, {}
+    # Classify first, then fetch midpoints concurrently: sequential pricing of every
+    # candidate took minutes (468 open markets) and blew past the cron timeout.
+    cands = []
     for no_token, (ev_title, m) in found.items():
         c = classify(ev_title, m)
         if not c or c["end"] < today:          # already resolved/expired
             continue
-        p = no_price(no_token)
+        c["noToken"] = no_token
+        cands.append(c)
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        mids = list(pool.map(no_price, [c["noToken"] for c in cands]))
+    print(f"priced {sum(p is not None for p in mids)}/{len(cands)} candidates", file=sys.stderr)
+
+    priced, groups = {}, {}
+    for c, p in zip(cands, mids):
         if p is None or not (NO_BAND[0] <= p <= NO_BAND[1]):
             continue
+        no_token = c["noToken"]
         priced[no_token] = p
-        c["noToken"] = no_token
         c["resolveStr"] = label(c["end"])
         c["id"] = f'{c["asset"]}-{c["direction"]}-{c["threshold"]}-{c["end"]}'
         c["title"] = (f'{c["asset"].upper()} {">" if c["direction"] == "above" else "dip to"} '

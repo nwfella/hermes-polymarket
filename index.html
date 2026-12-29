@@ -69,6 +69,58 @@
   .summary-card .value { font-size: 24px; font-weight: 700; }
   .summary-card .sub { font-size: 13px; color: #888; margin-top: 4px; }
 
+  /* ===== PNL CHART ===== */
+  .pnl-panel {
+    background: #12121c; border: 1px solid #1e1e30; border-radius: 14px;
+    padding: 18px 22px 14px; margin-bottom: 20px;
+  }
+  .pnl-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+  .pnl-title { font-size: 12px; color: #666; text-transform: uppercase; letter-spacing: 0.5px; display: flex; align-items: center; gap: 8px; }
+  .pnl-live {
+    display: inline-flex; align-items: center; gap: 5px; font-size: 10px; font-weight: 600;
+    padding: 2px 8px; border-radius: 20px; background: #0a2e1a; color: #4ade80;
+    text-transform: none; letter-spacing: 0;
+  }
+  .pnl-live .live-dot { animation: pulseDot 1.6s ease-in-out infinite; }
+  .pnl-value-row { display: flex; align-items: baseline; gap: 10px; margin-top: 6px; flex-wrap: wrap; }
+  .pnl-value { font-size: 26px; font-weight: 700; color: #e0e0e0; }
+  .pnl-value.pos, .pnl-change.pos { color: #4ade80; }
+  .pnl-value.neg, .pnl-change.neg { color: #ef4444; }
+  .pnl-change { font-size: 13px; color: #888; font-weight: 600; }
+  .pnl-ranges { display: inline-flex; gap: 4px; background: #0d0d16; border: 1px solid #1e1e30; border-radius: 10px; padding: 3px; }
+  .pnl-range {
+    background: none; border: none; color: #777; font-size: 11px; font-weight: 600;
+    padding: 5px 10px; border-radius: 7px; cursor: pointer; font-family: inherit;
+    transition: background 0.15s, color 0.15s;
+  }
+  .pnl-range:hover { color: #bbb; }
+  .pnl-range.active { background: #26263e; color: #fff; }
+  .pnl-chart-wrap { position: relative; height: 220px; margin-top: 10px; }
+  #pnlCanvas { width: 100%; height: 100%; display: block; }
+  .pnl-empty {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    font-size: 13px; color: #666; text-align: center; padding: 0 16px;
+  }
+  .pnl-tooltip {
+    position: absolute; pointer-events: none; background: #1a1a2b; border: 1px solid #2e2e48;
+    border-radius: 8px; padding: 7px 10px; font-size: 11px; color: #ccc; box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+    z-index: 5; white-space: nowrap;
+  }
+  .pnl-tooltip .pt-when { color: #777; font-size: 10px; margin-bottom: 2px; }
+  .pnl-tooltip .pt-val { font-size: 14px; font-weight: 700; }
+  .pnl-tooltip .pt-val.pos { color: #4ade80; }
+  .pnl-tooltip .pt-val.neg { color: #ef4444; }
+  .pnl-tooltip .pt-break { display: flex; flex-direction: column; gap: 1px; margin-top: 4px; color: #888; font-size: 10px; }
+  .pnl-foot { font-size: 11px; color: #555; margin-top: 6px; }
+
+  a.scan-card { display: block; text-decoration: none; color: inherit; }
+  a.scan-card:hover { border-color: #3a3a5c; }
+  .scan-open { margin-top: 12px; font-size: 11px; color: #7b84f5; font-weight: 600; }
+  .scan-row { cursor: pointer; }
+  .scan-row:hover td { background: rgba(90, 100, 200, 0.08); }
+  .scan-link { color: #d0d0e0; text-decoration: none; }
+  .scan-link:hover { color: #8b93ff; text-decoration: underline; }
+
   .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
 
   /* ===== PORTFOLIO CARDS ===== */
@@ -368,6 +420,9 @@
     .portfolio-summary { grid-template-columns: 1fr; }
     .scanner-grid { grid-template-columns: 1fr; }
     .spot-prices { flex-wrap: wrap; gap: 10px; }
+    .pnl-panel { padding: 14px 16px 10px; }
+    .pnl-chart-wrap { height: 190px; }
+    .pnl-value { font-size: 22px; }
     .scanner-table th, .scanner-table td { padding: 8px 10px; font-size: 12px; }
     .orders-table th, .orders-table td { padding: 8px 10px; font-size: 12px; }
     .orders-table .ord-title { max-width: 180px; }
@@ -425,6 +480,32 @@
       <div class="value" id="positionCount">—</div>
       <div class="sub" id="positionSub">live from Polymarket Data API</div>
     </div>
+  </div>
+
+  <div class="pnl-panel" id="pnlPanel">
+    <div class="pnl-head">
+      <div>
+        <div class="pnl-title">Portfolio P&amp;L <span class="pnl-live" id="pnlLiveState" style="display:none;"><span class="live-dot"></span>realtime</span></div>
+        <div class="pnl-value-row">
+          <span class="pnl-value" id="pnlNow">—</span>
+          <span class="pnl-change" id="pnlChange"></span>
+        </div>
+      </div>
+      <div class="pnl-ranges" id="pnlRanges">
+        <button class="pnl-range" data-range="1H" onclick="setPnlRange('1H')">1H</button>
+        <button class="pnl-range" data-range="6H" onclick="setPnlRange('6H')">6H</button>
+        <button class="pnl-range active" data-range="24H" onclick="setPnlRange('24H')">24H</button>
+        <button class="pnl-range" data-range="7D" onclick="setPnlRange('7D')">7D</button>
+        <button class="pnl-range" data-range="30D" onclick="setPnlRange('30D')">30D</button>
+        <button class="pnl-range" data-range="MAX" onclick="setPnlRange('MAX')">MAX</button>
+      </div>
+    </div>
+    <div class="pnl-chart-wrap">
+      <canvas id="pnlCanvas" aria-label="Portfolio PnL history chart"></canvas>
+      <div class="pnl-tooltip" id="pnlTip" style="display:none;"></div>
+      <div class="pnl-empty" id="pnlEmpty">Connect your wallet to load P&amp;L history</div>
+    </div>
+    <div class="pnl-foot"><span id="pnlMeta">Total trade P&amp;L (realized + unrealized) · source: Polymarket Data API</span></div>
   </div>
 
   <div style="display:flex;justify-content:flex-end;gap:10px;margin-bottom:16px;flex-wrap:wrap;">
@@ -509,107 +590,109 @@ const SEARCH_TERMS = []; // unused
 // dropped at render time, so this list degrades honestly.
 const KNOWN_MARKETS_REFRESHED = '2026-12-29';
 const KNOWN_MARKETS = [
-  // === Dec 29 (resolves in 0d) ===
-  { id: 'eth-above-1600-2026-12-29', title: 'ETH > $1,600 · Dec 29', asset: 'eth', threshold: 1600, direction: 'above', volume: 51720,
-    noToken: '459026870562646920085255915295493776294688162461752631919606958074424721409', resolveIso: '2026-12-29', resolveStr: 'Dec 29' },  // No mid 0.989
-
   // === Dec 30 (resolves in 1d) ===
-  { id: 'btc-above-51000-2026-12-30', title: 'BTC > $51,000 · Dec 30', asset: 'btc', threshold: 51000, direction: 'above', volume: 28797,
-    noToken: '479548735965313149225133106774591698981669881599740074082929333897592307713', resolveIso: '2026-12-30', resolveStr: 'Dec 30' },  // No mid 0.981
-  { id: 'btc-above-52000-2026-12-30', title: 'BTC > $52,000 · Dec 30', asset: 'btc', threshold: 52000, direction: 'above', volume: 15542,
-    noToken: '514041095249623850746485740266856953095741671762627804489526881275223212033', resolveIso: '2026-12-30', resolveStr: 'Dec 30' },  // No mid 0.992
-  { id: 'btc-dip-45000-2026-12-30', title: 'BTC dip to $45,000 · Dec 30', asset: 'btc', threshold: 45000, direction: 'dip', volume: 11076,
-    noToken: '600735409298658691577358276279516664695746090164817318940389859579712765953', resolveIso: '2026-12-30', resolveStr: 'Dec 30' },  // No mid 0.983
-  { id: 'btc-dip-46000-2026-12-30', title: 'BTC dip to $46,000 · Dec 30', asset: 'btc', threshold: 46000, direction: 'dip', volume: 14391,
-    noToken: '735654575991473191051002129236443930236729802559871686693309621226400907265', resolveIso: '2026-12-30', resolveStr: 'Dec 30' },  // No mid 0.944
-  { id: 'eth-above-1700-2026-12-30', title: 'ETH > $1,700 · Dec 30', asset: 'eth', threshold: 1700, direction: 'above', volume: 10700,
-    noToken: '852270766364862931845764626431521777149428320568520718253091806280568274945', resolveIso: '2026-12-30', resolveStr: 'Dec 30' },  // No mid 0.988
+  { id: 'btc-above-50000-2026-12-30', title: 'BTC > $50,000 · Dec 30', asset: 'btc', threshold: 50000, direction: 'above', volume: 55321,
+    noToken: '672771674033892378306018477972332079803569147608462128482671302302672879617', resolveIso: '2026-12-30', resolveStr: 'Dec 30', slug: 'will-bitcoin-reach-50k-on-december-29-2026' },  // No mid 0.969
+  { id: 'btc-above-52000-2026-12-30', title: 'BTC > $52,000 · Dec 30', asset: 'btc', threshold: 52000, direction: 'above', volume: 30563,
+    noToken: '890611711172155959016629970819150210775317027194180521045220161766205423617', resolveIso: '2026-12-30', resolveStr: 'Dec 30', slug: 'bitcoin-above-52k-on-december-30-2026' },  // No mid 0.992
+  { id: 'btc-dip-45000-2026-12-30', title: 'BTC dip to $45,000 · Dec 30', asset: 'btc', threshold: 45000, direction: 'dip', volume: 18186,
+    noToken: '600735409298658691577358276279516664695746090164817318940389859579712765953', resolveIso: '2026-12-30', resolveStr: 'Dec 30', slug: 'will-bitcoin-dip-to-45k-on-december-29-2026' },  // No mid 0.991
+  { id: 'btc-dip-46000-2026-12-30', title: 'BTC dip to $46,000 · Dec 30', asset: 'btc', threshold: 46000, direction: 'dip', volume: 26094,
+    noToken: '735654575991473191051002129236443930236729802559871686693309621226400907265', resolveIso: '2026-12-30', resolveStr: 'Dec 30', slug: 'will-bitcoin-dip-to-46k-on-december-29-2026' },  // No mid 0.973
+  { id: 'eth-above-1600-2026-12-30', title: 'ETH > $1,600 · Dec 30', asset: 'eth', threshold: 1600, direction: 'above', volume: 5252,
+    noToken: '753172885397600030774280636703789370068925517321305779265803713288656125953', resolveIso: '2026-12-30', resolveStr: 'Dec 30', slug: 'will-ethereum-reach-1600-on-december-29-2026' },  // No mid 0.962
+  { id: 'eth-above-1700-2026-12-30', title: 'ETH > $1,700 · Dec 30', asset: 'eth', threshold: 1700, direction: 'above', volume: 12013,
+    noToken: '852270766364862931845764626431521777149428320568520718253091806280568274945', resolveIso: '2026-12-30', resolveStr: 'Dec 30', slug: 'ethereum-above-1700-on-december-30-2026' },  // No mid 0.993
+  { id: 'eth-dip-1450-2026-12-30', title: 'ETH dip to $1,450 · Dec 30', asset: 'eth', threshold: 1450, direction: 'dip', volume: 2069,
+    noToken: '557185089598028790149674676518707731226834067800794898731486585628141813761', resolveIso: '2026-12-30', resolveStr: 'Dec 30', slug: 'will-ethereum-dip-to-1450-on-december-29-2026' },  // No mid 0.984
   { id: 'sol-above-65-2026-12-30', title: 'SOL > $65 · Dec 30', asset: 'sol', threshold: 65, direction: 'above', volume: 0,
-    noToken: '648237332049299026510532481770718648251245147056322223948979216668470280193', resolveIso: '2026-12-30', resolveStr: 'Dec 30' },  // No mid 0.989
-  { id: 'sol-above-70-2026-12-30', title: 'SOL > $70 · Dec 30', asset: 'sol', threshold: 70, direction: 'above', volume: 0,
-    noToken: '490974620859622966319079365099562422017493056068117350191357040113917886465', resolveIso: '2026-12-30', resolveStr: 'Dec 30' },  // No mid 0.995
+    noToken: '648237332049299026510532481770718648251245147056322223948979216668470280193', resolveIso: '2026-12-30', resolveStr: 'Dec 30', slug: 'will-solana-reach-65-on-december-29-2026' },  // No mid 0.995
+  { id: 'sol-above-85-2026-12-30', title: 'SOL > $85 · Dec 30', asset: 'sol', threshold: 85, direction: 'above', volume: 0,
+    noToken: '494888355330851030725501082535885234964639411963623770771832644852638547969', resolveIso: '2026-12-30', resolveStr: 'Dec 30', slug: 'will-solana-reach-85-on-december-29-2026' },  // No mid 0.987
   { id: 'sol-dip-50-2026-12-30', title: 'SOL dip to $50 · Dec 30', asset: 'sol', threshold: 50, direction: 'dip', volume: 0,
-    noToken: '674703918140696998824020097468426053062964941870255779054611380387725705217', resolveIso: '2026-12-30', resolveStr: 'Dec 30' },  // No mid 0.995
+    noToken: '674703918140696998824020097468426053062964941870255779054611380387725705217', resolveIso: '2026-12-30', resolveStr: 'Dec 30', slug: 'will-solana-dip-to-50-on-december-29-2026' },  // No mid 0.995
   { id: 'sol-dip-55-2026-12-30', title: 'SOL dip to $55 · Dec 30', asset: 'sol', threshold: 55, direction: 'dip', volume: 0,
-    noToken: '865888957695971331155177977316508402035200729345499222560476603196656058369', resolveIso: '2026-12-30', resolveStr: 'Dec 30' },  // No mid 0.995
+    noToken: '865888957695971331155177977316508402035200729345499222560476603196656058369', resolveIso: '2026-12-30', resolveStr: 'Dec 30', slug: 'will-solana-dip-to-55-on-december-29-2026' },  // No mid 0.995
 
   // === Dec 31 (resolves in 2d) ===
-  { id: 'btc-above-52000-2026-12-31', title: 'BTC > $52,000 · Dec 31', asset: 'btc', threshold: 52000, direction: 'above', volume: 2748,
-    noToken: '823798338477765692007680155027394085599520694213054801008299508267510398977', resolveIso: '2026-12-31', resolveStr: 'Dec 31' },  // No mid 0.965
-  { id: 'btc-above-54000-2026-12-31', title: 'BTC > $54,000 · Dec 31', asset: 'btc', threshold: 54000, direction: 'above', volume: 3221,
-    noToken: '469343941875406837474123047210471172003938518354471188655498173092156407809', resolveIso: '2026-12-31', resolveStr: 'Dec 31' },  // No mid 0.986
-  { id: 'eth-above-1700-2026-12-31', title: 'ETH > $1,700 · Dec 31', asset: 'eth', threshold: 1700, direction: 'above', volume: 5917,
-    noToken: '714241844147257304526039866986640560084974087819088446549641720679519748097', resolveIso: '2026-12-31', resolveStr: 'Dec 31' },  // No mid 0.970
+  { id: 'btc-above-52000-2026-12-31', title: 'BTC > $52,000 · Dec 31', asset: 'btc', threshold: 52000, direction: 'above', volume: 3354,
+    noToken: '823798338477765692007680155027394085599520694213054801008299508267510398977', resolveIso: '2026-12-31', resolveStr: 'Dec 31', slug: 'bitcoin-above-52k-on-december-31-2026' },  // No mid 0.967
+  { id: 'btc-above-54000-2026-12-31', title: 'BTC > $54,000 · Dec 31', asset: 'btc', threshold: 54000, direction: 'above', volume: 3354,
+    noToken: '469343941875406837474123047210471172003938518354471188655498173092156407809', resolveIso: '2026-12-31', resolveStr: 'Dec 31', slug: 'bitcoin-above-54k-on-december-31-2026' },  // No mid 0.990
+  { id: 'eth-above-1700-2026-12-31', title: 'ETH > $1,700 · Dec 31', asset: 'eth', threshold: 1700, direction: 'above', volume: 13983,
+    noToken: '714241844147257304526039866986640560084974087819088446549641720679519748097', resolveIso: '2026-12-31', resolveStr: 'Dec 31', slug: 'ethereum-above-1700-on-december-31-2026' },  // No mid 0.977
   { id: 'eth-above-1800-2026-12-31', title: 'ETH > $1,800 · Dec 31', asset: 'eth', threshold: 1800, direction: 'above', volume: 2618,
-    noToken: '662583264303971214306899769413705291230164886221937626345937338820766728193', resolveIso: '2026-12-31', resolveStr: 'Dec 31' },  // No mid 0.990
+    noToken: '662583264303971214306899769413705291230164886221937626345937338820766728193', resolveIso: '2026-12-31', resolveStr: 'Dec 31', slug: 'ethereum-above-1800-on-december-31-2026' },  // No mid 0.995
   { id: 'sol-above-65-2026-12-31', title: 'SOL > $65 · Dec 31', asset: 'sol', threshold: 65, direction: 'above', volume: 65,
-    noToken: '664220811661895709717970873157474823995651489540084892769590361731836674049', resolveIso: '2026-12-31', resolveStr: 'Dec 31' },  // No mid 0.960
+    noToken: '664220811661895709717970873157474823995651489540084892769590361731836674049', resolveIso: '2026-12-31', resolveStr: 'Dec 31', slug: 'solana-above-65-on-december-31-2026' },  // No mid 0.964
   { id: 'sol-above-70-2026-12-31', title: 'SOL > $70 · Dec 31', asset: 'sol', threshold: 70, direction: 'above', volume: 1,
-    noToken: '499611866917957105442655783418702903252904047766844818184166286151125041153', resolveIso: '2026-12-31', resolveStr: 'Dec 31' },  // No mid 0.989
+    noToken: '499611866917957105442655783418702903252904047766844818184166286151125041153', resolveIso: '2026-12-31', resolveStr: 'Dec 31', slug: 'solana-above-70-on-december-31-2026' },  // No mid 0.991
 
   // === Dec 31 (resolves in 3d) ===
-  { id: 'btc-above-52500-2027-01-01', title: 'BTC > $52,500 · Dec 31', asset: 'btc', threshold: 52500, direction: 'above', volume: 1033090,
-    noToken: '737583034819795368543489121178004355549601909650196868042047269087731515393', resolveIso: '2027-01-01', resolveStr: 'Dec 31' },  // No mid 0.930
-  { id: 'btc-above-55000-2027-01-01', title: 'BTC > $55,000 · Dec 31', asset: 'btc', threshold: 55000, direction: 'above', volume: 756790,
-    noToken: '94586320697265937650127528050007810529599879638787434137846003326158065021786', resolveIso: '2027-01-01', resolveStr: 'Dec 31' },  // No mid 0.986
-  { id: 'btc-dip-40000-2027-01-01', title: 'BTC dip to $40,000 · Dec 31', asset: 'btc', threshold: 40000, direction: 'dip', volume: 9449868,
-    noToken: '69924622127743346860742491804606293768199148137604178160078893238641086573607', resolveIso: '2027-01-01', resolveStr: 'Dec 31' },  // No mid 0.990
-  { id: 'btc-dip-42500-2027-01-01', title: 'BTC dip to $42,500 · Dec 31', asset: 'btc', threshold: 42500, direction: 'dip', volume: 1202428,
-    noToken: '493427951847848914091377238159270178081748004350930948614687775202320842753', resolveIso: '2027-01-01', resolveStr: 'Dec 31' },  // No mid 0.967
-  { id: 'eth-above-1700-2027-01-01', title: 'ETH > $1,700 · Dec 31', asset: 'eth', threshold: 1700, direction: 'above', volume: 94806,
-    noToken: '547493772940349673942829704816500797143079500529644872081331726481902010369', resolveIso: '2027-01-01', resolveStr: 'Dec 31' },  // No mid 0.935
-  { id: 'eth-above-1750-2027-01-01', title: 'ETH > $1,750 · Dec 31', asset: 'eth', threshold: 1750, direction: 'above', volume: 58553,
-    noToken: '76361602369941673272367249804885414395404815818577846947281571026445191595077', resolveIso: '2027-01-01', resolveStr: 'Dec 31' },  // No mid 0.964
-  { id: 'eth-dip-1250-2027-01-01', title: 'ETH dip to $1,250 · Dec 31', asset: 'eth', threshold: 1250, direction: 'dip', volume: 200554,
-    noToken: '92207024321532588579281487687525954189635462764732010350159489400945385658900', resolveIso: '2027-01-01', resolveStr: 'Dec 31' },  // No mid 0.981
-  { id: 'eth-dip-1300-2027-01-01', title: 'ETH dip to $1,300 · Dec 31', asset: 'eth', threshold: 1300, direction: 'dip', volume: 210915,
-    noToken: '791093283261109114605415310352268527118638967254627684915993856388446027777', resolveIso: '2027-01-01', resolveStr: 'Dec 31' },  // No mid 0.969
-  { id: 'sol-above-70-2027-01-01', title: 'SOL > $70 · Dec 31', asset: 'sol', threshold: 70, direction: 'above', volume: 11005,
-    noToken: '103360465291243364815555096810386659169645230214582580087243443492243981974072', resolveIso: '2027-01-01', resolveStr: 'Dec 31' },  // No mid 0.983
-  { id: 'sol-above-80-2027-01-01', title: 'SOL > $80 · Dec 31', asset: 'sol', threshold: 80, direction: 'above', volume: 5510,
-    noToken: '64216490983878553446150832177690793424208830944635521924690987777856388924687', resolveIso: '2027-01-01', resolveStr: 'Dec 31' },  // No mid 0.994
-  { id: 'sol-dip-40-2027-01-01', title: 'SOL dip to $40 · Dec 31', asset: 'sol', threshold: 40, direction: 'dip', volume: 233660,
-    noToken: '489494561560161961259698198874748438702400824944697650116686381266386288641', resolveIso: '2027-01-01', resolveStr: 'Dec 31' },  // No mid 0.994
-  { id: 'sol-dip-50-2027-01-01', title: 'SOL dip to $50 · Dec 31', asset: 'sol', threshold: 50, direction: 'dip', volume: 481117,
-    noToken: '49053560009733931564149877202828170463115799609769836852887488867577423387198', resolveIso: '2027-01-01', resolveStr: 'Dec 31' },  // No mid 0.971
+  { id: 'btc-above-52000-2027-01-01', title: 'BTC > $52,000 · Dec 31', asset: 'btc', threshold: 52000, direction: 'above', volume: 1982,
+    noToken: '692335397402309618269752544659194406567763485015138098660116038478293106689', resolveIso: '2027-01-01', resolveStr: 'Dec 31', slug: 'bitcoin-above-52k-on-january-1-2027' },  // No mid 0.953
+  { id: 'btc-above-52500-2027-01-01', title: 'BTC > $52,500 · Dec 31', asset: 'btc', threshold: 52500, direction: 'above', volume: 1075558,
+    noToken: '737583034819795368543489121178004355549601909650196868042047269087731515393', resolveIso: '2027-01-01', resolveStr: 'Dec 31', slug: 'will-bitcoin-reach-52pt5k-in-december-2026' },  // No mid 0.945
+  { id: 'btc-dip-40000-2027-01-01', title: 'BTC dip to $40,000 · Dec 31', asset: 'btc', threshold: 40000, direction: 'dip', volume: 9478986,
+    noToken: '69924622127743346860742491804606293768199148137604178160078893238641086573607', resolveIso: '2027-01-01', resolveStr: 'Dec 31', slug: 'will-bitcoin-dip-to-40000-by-december-31-2026-593-522-842-874-931-776-991-167-531-959' },  // No mid 0.992
+  { id: 'btc-dip-42500-2027-01-01', title: 'BTC dip to $42,500 · Dec 31', asset: 'btc', threshold: 42500, direction: 'dip', volume: 1203822,
+    noToken: '493427951847848914091377238159270178081748004350930948614687775202320842753', resolveIso: '2027-01-01', resolveStr: 'Dec 31', slug: 'will-bitcoin-dip-to-42pt5k-in-december-2026-from-december-5' },  // No mid 0.968
+  { id: 'eth-above-1700-2027-01-01', title: 'ETH > $1,700 · Dec 31', asset: 'eth', threshold: 1700, direction: 'above', volume: 97958,
+    noToken: '547493772940349673942829704816500797143079500529644872081331726481902010369', resolveIso: '2027-01-01', resolveStr: 'Dec 31', slug: 'will-ethereum-reach-1700-in-december-2026-from-december-1' },  // No mid 0.945
+  { id: 'eth-above-1750-2027-01-01', title: 'ETH > $1,750 · Dec 31', asset: 'eth', threshold: 1750, direction: 'above', volume: 59739,
+    noToken: '76361602369941673272367249804885414395404815818577846947281571026445191595077', resolveIso: '2027-01-01', resolveStr: 'Dec 31', slug: 'will-ethereum-reach-1750-by-december-31-2026-from-december-9' },  // No mid 0.975
+  { id: 'eth-dip-1250-2027-01-01', title: 'ETH dip to $1,250 · Dec 31', asset: 'eth', threshold: 1250, direction: 'dip', volume: 200779,
+    noToken: '92207024321532588579281487687525954189635462764732010350159489400945385658900', resolveIso: '2027-01-01', resolveStr: 'Dec 31', slug: 'will-ethereum-dip-to-1250-by-december-31-2026-from-december-9' },  // No mid 0.980
+  { id: 'eth-dip-1300-2027-01-01', title: 'ETH dip to $1,300 · Dec 31', asset: 'eth', threshold: 1300, direction: 'dip', volume: 211184,
+    noToken: '791093283261109114605415310352268527118638967254627684915993856388446027777', resolveIso: '2027-01-01', resolveStr: 'Dec 31', slug: 'will-ethereum-dip-to-1300-in-december-2026-from-december-5' },  // No mid 0.972
+  { id: 'sol-above-65-2027-01-01', title: 'SOL > $65 · Dec 31', asset: 'sol', threshold: 65, direction: 'above', volume: 62,
+    noToken: '816062870519995373630423253583781726766822562472620485913961411176648671233', resolveIso: '2027-01-01', resolveStr: 'Dec 31', slug: 'solana-above-65-on-january-1-2027' },  // No mid 0.935
+  { id: 'sol-above-70-2027-01-01', title: 'SOL > $70 · Dec 31', asset: 'sol', threshold: 70, direction: 'above', volume: 1152,
+    noToken: '751624903507580258373496509633354811526124866012390648084246376018236932097', resolveIso: '2027-01-01', resolveStr: 'Dec 31', slug: 'solana-above-70-on-january-1-2027' },  // No mid 0.983
+  { id: 'sol-dip-40-2027-01-01', title: 'SOL dip to $40 · Dec 31', asset: 'sol', threshold: 40, direction: 'dip', volume: 234412,
+    noToken: '489494561560161961259698198874748438702400824944697650116686381266386288641', resolveIso: '2027-01-01', resolveStr: 'Dec 31', slug: 'will-solana-dip-to-40-in-december-2026' },  // No mid 0.994
+  { id: 'sol-dip-50-2027-01-01', title: 'SOL dip to $50 · Dec 31', asset: 'sol', threshold: 50, direction: 'dip', volume: 139522,
+    noToken: '742062913170242593311091768961504824044219086157360099421485388773000740865', resolveIso: '2027-01-01', resolveStr: 'Dec 31', slug: 'will-solana-dip-to-50-in-december-2026' },  // No mid 0.963
 
   // === Jan 4 (resolves in 6d) ===
-  { id: 'btc-above-56000-2027-01-04', title: 'BTC > $56,000 · Jan 4', asset: 'btc', threshold: 56000, direction: 'above', volume: 5406,
-    noToken: '579976762803541173033158248630825458976814254020575612930756694465459519489', resolveIso: '2027-01-04', resolveStr: 'Jan 4' },  // No mid 0.969
+  { id: 'btc-above-56000-2027-01-04', title: 'BTC > $56,000 · Jan 4', asset: 'btc', threshold: 56000, direction: 'above', volume: 5444,
+    noToken: '579976762803541173033158248630825458976814254020575612930756694465459519489', resolveIso: '2027-01-04', resolveStr: 'Jan 4', slug: 'will-bitcoin-reach-56k-december-28-january-3-2027' },  // No mid 0.972
   { id: 'btc-above-58000-2027-01-04', title: 'BTC > $58,000 · Jan 4', asset: 'btc', threshold: 58000, direction: 'above', volume: 15189,
-    noToken: '469442266575295947576947732262560429809537148068998035536303462760342093825', resolveIso: '2027-01-04', resolveStr: 'Jan 4' },  // No mid 0.984
-  { id: 'btc-dip-38000-2027-01-04', title: 'BTC dip to $38,000 · Jan 4', asset: 'btc', threshold: 38000, direction: 'dip', volume: 4269,
-    noToken: '646473934258208266776950937990873413040719912405369401284443019925828665345', resolveIso: '2027-01-04', resolveStr: 'Jan 4' },  // No mid 0.987
-  { id: 'btc-dip-40000-2027-01-04', title: 'BTC dip to $40,000 · Jan 4', asset: 'btc', threshold: 40000, direction: 'dip', volume: 14242,
-    noToken: '806831369497705332575704830716055602204935142420424871663611834018155200513', resolveIso: '2027-01-04', resolveStr: 'Jan 4' },  // No mid 0.963
+    noToken: '469442266575295947576947732262560429809537148068998035536303462760342093825', resolveIso: '2027-01-04', resolveStr: 'Jan 4', slug: 'will-bitcoin-reach-58k-december-28-january-3-2027' },  // No mid 0.984
+  { id: 'btc-dip-38000-2027-01-04', title: 'BTC dip to $38,000 · Jan 4', asset: 'btc', threshold: 38000, direction: 'dip', volume: 6442,
+    noToken: '646473934258208266776950937990873413040719912405369401284443019925828665345', resolveIso: '2027-01-04', resolveStr: 'Jan 4', slug: 'will-bitcoin-dip-to-38k-december-28-january-3-2027' },  // No mid 0.983
+  { id: 'btc-dip-40000-2027-01-04', title: 'BTC dip to $40,000 · Jan 4', asset: 'btc', threshold: 40000, direction: 'dip', volume: 21352,
+    noToken: '806831369497705332575704830716055602204935142420424871663611834018155200513', resolveIso: '2027-01-04', resolveStr: 'Jan 4', slug: 'will-bitcoin-dip-to-40k-december-28-january-3-2027' },  // No mid 0.958
   { id: 'eth-above-1800-2027-01-04', title: 'ETH > $1,800 · Jan 4', asset: 'eth', threshold: 1800, direction: 'above', volume: 5088,
-    noToken: '854308820956091420980802207493574344782630412342821652259608731815348535297', resolveIso: '2027-01-04', resolveStr: 'Jan 4' },  // No mid 0.960
+    noToken: '854308820956091420980802207493574344782630412342821652259608731815348535297', resolveIso: '2027-01-04', resolveStr: 'Jan 4', slug: 'will-ethereum-reach-1800-december-28-january-3-2027' },  // No mid 0.967
   { id: 'eth-above-1900-2027-01-04', title: 'ETH > $1,900 · Jan 4', asset: 'eth', threshold: 1900, direction: 'above', volume: 57,
-    noToken: '484363226370445806707364145981993256453792322849757526907846392366720090113', resolveIso: '2027-01-04', resolveStr: 'Jan 4' },  // No mid 0.986
+    noToken: '484363226370445806707364145981993256453792322849757526907846392366720090113', resolveIso: '2027-01-04', resolveStr: 'Jan 4', slug: 'will-ethereum-reach-1900-december-28-january-3-2027' },  // No mid 0.987
   { id: 'eth-dip-1100-2027-01-04', title: 'ETH dip to $1,100 · Jan 4', asset: 'eth', threshold: 1100, direction: 'dip', volume: 0,
-    noToken: '495544264814717933809494235338329998309940300997618642576626402949307826177', resolveIso: '2027-01-04', resolveStr: 'Jan 4' },  // No mid 0.988
+    noToken: '495544264814717933809494235338329998309940300997618642576626402949307826177', resolveIso: '2027-01-04', resolveStr: 'Jan 4', slug: 'will-ethereum-dip-to-1100-december-28-january-3-2027' },  // No mid 0.988
   { id: 'eth-dip-1200-2027-01-04', title: 'ETH dip to $1,200 · Jan 4', asset: 'eth', threshold: 1200, direction: 'dip', volume: 351,
-    noToken: '811158335340594554148487364544653089761496118481349624960674817770017259521', resolveIso: '2027-01-04', resolveStr: 'Jan 4' },  // No mid 0.977
+    noToken: '811158335340594554148487364544653089761496118481349624960674817770017259521', resolveIso: '2027-01-04', resolveStr: 'Jan 4', slug: 'will-ethereum-dip-to-1200-december-28-january-3-2027' },  // No mid 0.978
   { id: 'sol-above-70-2027-01-04', title: 'SOL > $70 · Jan 4', asset: 'sol', threshold: 70, direction: 'above', volume: 0,
-    noToken: '732031666193282293667582854900273453177854080510254790569240135366780911617', resolveIso: '2027-01-04', resolveStr: 'Jan 4' },  // No mid 0.957
-  { id: 'sol-above-75-2027-01-04', title: 'SOL > $75 · Jan 4', asset: 'sol', threshold: 75, direction: 'above', volume: 0,
-    noToken: '658354470689491070390261450965898397573532632535342931445208871996875603969', resolveIso: '2027-01-04', resolveStr: 'Jan 4' },  // No mid 0.984
+    noToken: '538804768475488676015687288104457350057194238660550263777922446239622758401', resolveIso: '2027-01-04', resolveStr: 'Jan 4', slug: 'will-solana-reach-70-december-28-january-3-2027' },  // No mid 0.935
+  { id: 'sol-above-80-2027-01-04', title: 'SOL > $80 · Jan 4', asset: 'sol', threshold: 80, direction: 'above', volume: 0,
+    noToken: '498728006225188204620566657822544356029058499621695577554487401063615823873', resolveIso: '2027-01-04', resolveStr: 'Jan 4', slug: 'will-solana-reach-80-december-28-january-3-2027' },  // No mid 0.988
   { id: 'sol-dip-40-2027-01-04', title: 'SOL dip to $40 · Jan 4', asset: 'sol', threshold: 40, direction: 'dip', volume: 0,
-    noToken: '687225989568684625449805240265370036813210508630824104326693916332083118081', resolveIso: '2027-01-04', resolveStr: 'Jan 4' },  // No mid 0.992
+    noToken: '687225989568684625449805240265370036813210508630824104326693916332083118081', resolveIso: '2027-01-04', resolveStr: 'Jan 4', slug: 'will-solana-dip-to-40-december-28-january-3-2027' },  // No mid 0.991
   { id: 'sol-dip-50-2027-01-04', title: 'SOL dip to $50 · Jan 4', asset: 'sol', threshold: 50, direction: 'dip', volume: 0,
-    noToken: '876215754078842185954362430627981849666373818086082501101554505825527005185', resolveIso: '2027-01-04', resolveStr: 'Jan 4' },  // No mid 0.955
+    noToken: '876215754078842185954362430627981849666373818086082501101554505825527005185', resolveIso: '2027-01-04', resolveStr: 'Jan 4', slug: 'will-solana-dip-to-50-december-28-january-3-2027' },  // No mid 0.940
+
+  // === Jan 5 (resolves in 7d) ===
+  { id: 'sol-above-70-2027-01-05', title: 'SOL > $70 · Jan 5', asset: 'sol', threshold: 70, direction: 'above', volume: 0,
+    noToken: '829662752036277231048832774825642063327087371617537233468582454635731615745', resolveIso: '2027-01-05', resolveStr: 'Jan 5', slug: 'solana-above-70-on-january-5-2027' },  // No mid 0.957
+  { id: 'sol-above-75-2027-01-05', title: 'SOL > $75 · Jan 5', asset: 'sol', threshold: 75, direction: 'above', volume: 0,
+    noToken: '756957385270530326988836752797725228574989418728014916708901101402002030593', resolveIso: '2027-01-05', resolveStr: 'Jan 5', slug: 'solana-above-75-on-january-5-2027' },  // No mid 0.981
 
   // === Apr 1 (resolves in 93d) ===
-  { id: 'sol-above-300-2027-04-01', title: 'SOL > $300 · Apr 1', asset: 'sol', threshold: 300, direction: 'above', volume: 2539,
-    noToken: '60996883842275915852777805092057592656472919993156110787240968298348809716247', resolveIso: '2027-04-01', resolveStr: 'Apr 1' },  // No mid 0.980
+  { id: 'sol-above-150-2027-04-01', title: 'SOL > $150 · Apr 1', asset: 'sol', threshold: 150, direction: 'above', volume: 10123,
+    noToken: '76408566025088456115751824028549083366857696319546415434550988687075850311623', resolveIso: '2027-04-01', resolveStr: 'Apr 1', slug: 'will-solana-hit-150-by-march-31-2027' },  // No mid 0.972
 
   // === Jul 1 (resolves in 184d) ===
-  { id: 'sol-above-300-2027-07-01', title: 'SOL > $300 · Jul 1', asset: 'sol', threshold: 300, direction: 'above', volume: 3937,
-    noToken: '82111864806499078621693469173990190162286169765507147994224683045845735012691', resolveIso: '2027-07-01', resolveStr: 'Jul 1' },  // No mid 0.945
-
-  // === Oct 1 (resolves in 276d) ===
-  { id: 'sol-above-300-2027-10-01', title: 'SOL > $300 · Oct 1', asset: 'sol', threshold: 300, direction: 'above', volume: 3011,
-    noToken: '64309387842095439602524511595116988364271473198365144866680756219151661261023', resolveIso: '2027-10-01', resolveStr: 'Oct 1' },  // No mid 0.915
+  { id: 'sol-above-150-2027-07-01', title: 'SOL > $150 · Jul 1', asset: 'sol', threshold: 150, direction: 'above', volume: 3381,
+    noToken: '105376719958418244253542978238457876781244657382902613646595310783690623280711', resolveIso: '2027-07-01', resolveStr: 'Jul 1', slug: 'will-solana-hit-150-by-june-30-2027' },  // No mid 0.905
 ];
 // __KNOWN_MARKETS_END__
 
@@ -811,12 +894,116 @@ const Core = (function () {
     return d.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
   }
 
+  // ---- PnL history (Data API v2 /user-pnl) --------------------------------
+  // Range presets map the UI buttons to /user-pnl params. The API's finest grid
+  // is 1h (interval 6h minimum), so 1H is drawn from that series plus live
+  // samples captured client-side every ~10s.
+  const PNL_RANGES = {
+    '1H':  { label: '1H',  interval: '6h',  fidelity: '1h',  windowSec: 3600,       refreshMs: 60000 },
+    '6H':  { label: '6H',  interval: '6h',  fidelity: '1h',  windowSec: 6 * 3600,   refreshMs: 60000 },
+    '24H': { label: '24H', interval: '1d',  fidelity: '1h',  windowSec: 86400,      refreshMs: 60000 },
+    '7D':  { label: '7D',  interval: '1w',  fidelity: '1h',  windowSec: 7 * 86400,  refreshMs: 120000 },
+    '30D': { label: '30D', interval: '1m',  fidelity: '3h',  windowSec: 30 * 86400, refreshMs: 180000 },
+    'MAX': { label: 'MAX', interval: 'all', fidelity: '1d',  windowSec: null,       refreshMs: 300000 }
+  };
+  // Polymarket's own portfolio chart plots trade_pnl; fall back if absent.
+  function pnlMetric(p) {
+    if (!p || typeof p !== 'object') return null;
+    for (const k of ['trade_pnl', 'position_pnl', 'economic_pnl']) {
+      if (p[k] != null) {
+        const v = Number(p[k]);
+        if (Number.isFinite(v)) return v;
+      }
+    }
+    return null;
+  }
+  function normalizePnlSeries(j) {
+    const raw = (j && j.data && Array.isArray(j.data.points)) ? j.data.points : [];
+    const out = [];
+    for (const p of raw) {
+      if (!p || p.timestamp == null) continue;
+      const t = Number(p.timestamp);
+      const v = pnlMetric(p);
+      if (!Number.isFinite(t) || v == null) continue;
+      const opt = k => (p[k] != null && Number.isFinite(Number(p[k]))) ? Number(p[k]) : null;
+      out.push({ t, v, r: opt('realized_pnl'), u: opt('unrealized_pnl'), i: opt('wallet_income') });
+    }
+    out.sort((a, b) => a.t - b.t);
+    const dedup = [];
+    for (const pt of out) {
+      if (dedup.length && dedup[dedup.length - 1].t === pt.t) dedup[dedup.length - 1] = pt;
+      else dedup.push(pt);
+    }
+    return dedup;
+  }
+  function mergePnlSeries(basePoints, livePoints) {
+    const all = [];
+    for (const p of (basePoints || []).concat(livePoints || [])) {
+      if (!p || p.t == null || p.v == null) continue;
+      const t = Number(p.t), v = Number(p.v);
+      if (!Number.isFinite(t) || !Number.isFinite(v)) continue;
+      all.push({ t, v, r: p.r, u: p.u, i: p.i, live: !!p.live });
+    }
+    all.sort((a, b) => a.t - b.t);
+    const res = [];
+    for (const p of all) {
+      const last = res[res.length - 1];
+      if (last && p.t === last.t) res[res.length - 1] = p;
+      else res.push(p);
+    }
+    return res;
+  }
+  function pnlChange(points) {
+    if (!points || !points.length) return null;
+    const first = points[0].v, last = points[points.length - 1].v;
+    const abs = last - first;
+    const pct = first !== 0 ? (abs / Math.abs(first)) * 100 : null;
+    return { first, last, abs, pct };
+  }
+  function pnlDomain(points) {
+    let lo = Infinity, hi = -Infinity;
+    for (const p of points || []) {
+      const v = Number(p && p.v);
+      if (!Number.isFinite(v)) continue;
+      if (v < lo) lo = v;
+      if (v > hi) hi = v;
+    }
+    if (!Number.isFinite(lo) || !Number.isFinite(hi)) return { lo: 0, hi: 1 };
+    const span = hi - lo;
+    const pad = span > 0 ? span * 0.08 : Math.max(1, Math.abs(hi) * 0.002);
+    return { lo: lo - pad, hi: hi + pad };
+  }
+  function pnlUsd(v) {
+    const n = num(v);
+    const body = Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return (n >= 0 ? '+$' : '-$') + body;
+  }
+  // Compact axis labels; pass the tick step so tight ranges keep distinct labels.
+  function pnlAxis(v, step) {
+    const n = num(v);
+    const a = Math.abs(n);
+    const sign = n < 0 ? '-' : '';
+    const fmt = (unit, suffix) => {
+      let d = 1;
+      if (step != null && step > 0) {
+        const raw = step / unit;
+        d = raw >= 10 ? 0 : raw >= 1 ? 1 : Math.min(2, Math.ceil(-Math.log10(raw)));
+      }
+      return sign + '$' + (a / unit).toFixed(d).replace(/\.0+$/, '') + suffix;
+    };
+    if (a >= 1e9) return fmt(1e9, 'B');
+    if (a >= 1e6) return fmt(1e6, 'M');
+    if (a >= 1000) return fmt(1000, 'k');
+    return sign + '$' + (a >= 10 ? a.toFixed(0) : a.toFixed(2));
+  }
+
   return {
     isAddr, shortAddr, esc, usd, signedUsd, cents, pctStr, fmtNum,
     pickProvider, providerLabel, clobAuthTypedData,
     normalizePosition, applyPrice, summarize,
     normalizeOrder, l2Message, b64UrlDecode, b64UrlEncode, hmacSign,
-    orderTime, fmtDateTime
+    orderTime, fmtDateTime,
+    PNL_RANGES, pnlMetric, normalizePnlSeries, mergePnlSeries, pnlChange, pnlDomain, pnlUsd, pnlAxis
   };
 })();
 /* CORE-END */
@@ -836,7 +1023,9 @@ const W = {
   timer: null, clock: 0,
   busyPos: false, busyOrd: false,
   lastPosAt: 0, lastOrdAt: 0, orderError: null,
-  listenersBound: null, showAllPositions: false
+  listenersBound: null, showAllPositions: false,
+  pnlRange: '24H', pnlSeries: {}, pnlLive: [], pnlAnchor: null, pnlGen: 0,
+  pnlBusy: false, pnlError: null, pnlHover: -1, pnlGeom: null
 };
 
 let ordRefreshTimer = null, posRefreshTimer = null;
@@ -902,6 +1091,9 @@ async function setWallet(eoa) {
   W.wsStatus = 'off';
   W.wsFailures = 0;
   W.showAllPositions = false;
+  W.pnlSeries = {}; W.pnlAnchor = null; W.pnlError = null; W.pnlBusy = false;
+  W.pnlHover = -1; W.pnlGeom = null;
+  W.pnlLive = loadStoredPnlSamples(eoa);
   localStorage.setItem(EOA_KEY, eoa.toLowerCase());
   if (W.provider) {
     try { W.chainId = String(await W.provider.request({ method: 'eth_chainId' })); } catch (e) { /* ignore */ }
@@ -913,6 +1105,8 @@ async function setWallet(eoa) {
   updateSummary();
   renderOrders();
   updateFooter();
+  renderPnlHeader();
+  renderPnlChart();
 
   const rawCreds = sessionStorage.getItem(CREDS_PREFIX + eoa.toLowerCase());
   if (rawCreds) {
@@ -947,6 +1141,7 @@ async function loadAccount() {
   renderWalletBar();
   await refreshPositions();
   if (W.eoa !== eoa) return;
+  initPnlForWallet();
   if (!W.profile && !manual && W.positions.length === 0) {
     setNotice(`No Polymarket profile found for <strong>${Core.esc(Core.shortAddr(eoa))}</strong>. If your account trades from a different wallet (deposit / Safe / proxy address shown in your Polymarket profile menu), paste it under “Using a different Polymarket wallet address?” below.`);
   }
@@ -961,6 +1156,9 @@ function disconnectWallet() {
   W.positions = []; W.orders = []; W.prices = {}; W.marketCache = {};
   W.lastPosAt = 0; W.lastOrdAt = 0; W.orderError = null;
   W.wsStatus = 'off'; W.wsFailures = 0; W.showAllPositions = false;
+  W.pnlGen = (W.pnlGen || 0) + 1;
+  W.pnlSeries = {}; W.pnlAnchor = null; W.pnlLive = []; W.pnlError = null;
+  W.pnlBusy = false; W.pnlHover = -1; W.pnlGeom = null;
   setNotice(null);
   setOrderMode('off');
   renderWalletBar();
@@ -968,6 +1166,8 @@ function disconnectWallet() {
   updateSummary();
   renderOrders();
   updateFooter();
+  renderPnlHeader();
+  renderPnlChart();
 }
 
 function applyManualWallet() {
@@ -979,7 +1179,7 @@ function applyManualWallet() {
   W.wallet = val;
   setNotice(null);
   renderWalletBar();
-  refreshPositions();
+  refreshPositions().then(initPnlForWallet);
 }
 
 function resetManualWallet() {
@@ -988,7 +1188,7 @@ function resetManualWallet() {
   W.wallet = (W.profile && W.profile.proxyWallet) || W.eoa;
   setNotice(null);
   renderWalletBar();
-  refreshPositions();
+  refreshPositions().then(initPnlForWallet);
 }
 
 function renderWalletBar() {
@@ -1223,7 +1423,7 @@ async function refreshLivePrices() {
       changed = true;
     }
   }
-  if (changed) { renderPositions(); updateSummary(); }
+  if (changed) { renderPositions(); updateSummary(); updatePnlLive(); }
 }
 
 async function refreshPositions() {
@@ -1238,6 +1438,7 @@ async function refreshPositions() {
     renderPositions();
     updateSummary();
     refreshLivePrices();
+    updatePnlLive();
   } catch (e) {
     if (W.positions.length === 0) {
       const grid = document.getElementById('portfolioGrid');
@@ -1261,6 +1462,349 @@ async function refreshPortfolio() {
     if (btn) { btn.classList.remove('loading'); btn.disabled = false; }
     updateFooter();
   }
+}
+
+// ========================================================================
+// PNL HISTORY CHART (Data API v2 /user-pnl + live marks)
+// ========================================================================
+const PNL_SAMPLE_KEY = 'pm_pnl_samples_';
+const PNL_SAMPLE_GAP = 10;      // seconds between stored live samples
+const PNL_SAMPLE_MAX = 900;     // ring buffer cap (2.5h at 10s)
+
+function pnlRef() { return Core.PNL_RANGES[W.pnlRange] || Core.PNL_RANGES['24H']; }
+
+function loadStoredPnlSamples(eoa) {
+  if (!eoa) return [];
+  try {
+    const raw = localStorage.getItem(PNL_SAMPLE_KEY + eoa.toLowerCase());
+    const arr = raw ? JSON.parse(raw) : [];
+    const cutoff = Math.floor(Date.now() / 1000) - 24 * 3600;
+    return (Array.isArray(arr) ? arr : [])
+      .filter(p => p && Number.isFinite(p.t) && Number.isFinite(p.v) && p.t >= cutoff)
+      .map(p => ({ t: p.t, v: p.v }))
+      .sort((a, b) => a.t - b.t)
+      .slice(-PNL_SAMPLE_MAX);
+  } catch (e) { return []; }
+}
+
+function savePnlSamples() {
+  if (!W.eoa) return;
+  try {
+    const trimmed = W.pnlLive.slice(-PNL_SAMPLE_MAX).map(p => ({ t: p.t, v: Math.round(p.v * 100) / 100 }));
+    localStorage.setItem(PNL_SAMPLE_KEY + W.eoa.toLowerCase(), JSON.stringify(trimmed));
+  } catch (e) { /* storage full or blocked — live samples stay in memory */ }
+}
+
+function liveUnrealized() {
+  return Core.summarize(displayPositions()).pnl;
+}
+
+// Live total P&L = last point of the API series + the move in our live
+// mark-to-market P&L since the series was fetched. Anchoring on the delta
+// keeps the line continuous with the API series even when the Data API's own
+// realized/unrealized accounting differs from the positions feed (redeemable
+// positions). Without a fetched series there is no live value yet.
+function currentLivePnl() {
+  const c = W.pnlSeries[W.pnlRange];
+  const a = W.pnlAnchor;
+  if (!c || !c.points.length || !a) return null;
+  return a.seriesV + (liveUnrealized() - a.liveU);
+}
+
+function pnlWindowPoints() {
+  const cfg = pnlRef();
+  const now = Math.floor(Date.now() / 1000);
+  const from = cfg.windowSec ? now - cfg.windowSec : null;
+  const cache = W.pnlSeries[W.pnlRange];
+  const base = cache ? cache.points.filter(p => from == null || p.t >= from) : [];
+  const live = W.pnlLive.filter(p => from == null || p.t >= from).map(p => ({ t: p.t, v: p.v, live: true }));
+  let pts = Core.mergePnlSeries(base, live);
+  const v = currentLivePnl();
+  if (v != null && Number.isFinite(v)) pts = Core.mergePnlSeries(pts, [{ t: now, v, live: true }]);
+  return pts;
+}
+
+function initPnlForWallet() {
+  // Bumping the generation invalidates any in-flight /user-pnl response from a
+  // previous wallet session (same address can be reconnected, so address alone
+  // cannot tell sessions apart).
+  W.pnlGen = (W.pnlGen || 0) + 1;
+  W.pnlSeries = {};
+  W.pnlAnchor = null;
+  W.pnlError = null;
+  W.pnlBusy = false;
+  W.pnlHover = -1;
+  W.pnlLive = loadStoredPnlSamples(W.eoa);
+  renderPnlHeader();
+  renderPnlChart();
+  if (W.eoa && W.wallet) loadPnlSeries(W.pnlRange);
+}
+
+async function loadPnlSeries(range) {
+  if (!W.eoa || !W.wallet || W.pnlBusy) return;
+  const cfg = Core.PNL_RANGES[range];
+  if (!cfg) return;
+  const wallet = W.wallet;
+  const gen = W.pnlGen || 0;
+  W.pnlBusy = true;
+  try {
+    const j = await apiGet(`${DATA_API}/user-pnl?user=${encodeURIComponent(wallet)}&interval=${cfg.interval}&fidelity=${cfg.fidelity}`);
+    if (gen !== (W.pnlGen || 0) || W.wallet !== wallet) return;
+    const pts = Core.normalizePnlSeries(j);
+    W.pnlSeries[range] = { points: pts, fetchedAt: Date.now() };
+    W.pnlError = null;
+    W.pnlAnchor = pts.length ? { seriesV: pts[pts.length - 1].v, liveU: liveUnrealized() } : null;
+  } catch (e) {
+    if (gen === (W.pnlGen || 0) && W.wallet === wallet) W.pnlError = (e && e.message) || String(e);
+  } finally {
+    if (gen === (W.pnlGen || 0)) {
+      W.pnlBusy = false;
+      if (W.pnlRange === range) { renderPnlHeader(); renderPnlChart(); }
+      else if (W.eoa && W.wallet && !W.pnlSeries[W.pnlRange]) loadPnlSeries(W.pnlRange);
+    }
+  }
+}
+
+function setPnlRange(range) {
+  if (!Core.PNL_RANGES[range] || !W.eoa) return;
+  W.pnlRange = range;
+  W.pnlHover = -1;
+  Array.prototype.forEach.call(document.querySelectorAll('#pnlRanges .pnl-range'), b => {
+    b.classList.toggle('active', b.getAttribute('data-range') === range);
+  });
+  renderPnlHeader();
+  renderPnlChart();
+  const c = W.pnlSeries[range];
+  const cfg = Core.PNL_RANGES[range];
+  if (!c || Date.now() - c.fetchedAt > cfg.refreshMs) loadPnlSeries(range);
+}
+
+function pushPnlSample() {
+  if (!W.eoa) return;
+  const v = currentLivePnl();
+  if (v == null || !Number.isFinite(v)) return;
+  const now = Math.floor(Date.now() / 1000);
+  const last = W.pnlLive[W.pnlLive.length - 1];
+  if (!last || now - last.t >= PNL_SAMPLE_GAP) {
+    W.pnlLive.push({ t: now, v });
+    if (W.pnlLive.length > PNL_SAMPLE_MAX) W.pnlLive = W.pnlLive.slice(-PNL_SAMPLE_MAX);
+    savePnlSamples();
+  } else {
+    last.v = v;
+  }
+  renderPnlHeader();
+  renderPnlChart();
+}
+function updatePnlLive() { pushPnlSample(); }
+
+function renderPnlHeader() {
+  const nowEl = document.getElementById('pnlNow');
+  const chgEl = document.getElementById('pnlChange');
+  const metaEl = document.getElementById('pnlMeta');
+  const liveEl = document.getElementById('pnlLiveState');
+  if (!nowEl || !chgEl || !metaEl) return;
+  const cfg = pnlRef();
+  const pts = W.eoa ? pnlWindowPoints() : [];
+  if (!pts.length) {
+    nowEl.textContent = '—';
+    nowEl.className = 'pnl-value';
+    chgEl.textContent = '';
+    chgEl.className = 'pnl-change';
+  } else {
+    const cur = pts[pts.length - 1].v;
+    nowEl.textContent = Core.pnlUsd(cur);
+    nowEl.className = 'pnl-value ' + (cur > 0.005 ? 'pos' : cur < -0.005 ? 'neg' : '');
+    const ch = Core.pnlChange(pts);
+    if (ch && pts.length > 1) {
+      const pct = ch.pct == null ? '' : ` (${Core.pctStr(ch.pct)})`;
+      chgEl.textContent = `${Core.pnlUsd(ch.abs)}${pct} ${cfg.label}`;
+      chgEl.className = 'pnl-change ' + (ch.abs > 0.005 ? 'pos' : ch.abs < -0.005 ? 'neg' : '');
+    } else {
+      chgEl.textContent = '';
+      chgEl.className = 'pnl-change';
+    }
+  }
+  if (liveEl) liveEl.style.display = (W.eoa && pts.length) ? '' : 'none';
+  const c = W.pnlSeries[W.pnlRange];
+  let note = 'Total trade P&L = realized + unrealized trading P&L';
+  if (c && c.fetchedAt) note += ' · history ' + new Date(c.fetchedAt).toLocaleTimeString();
+  if (W.pnlError) note += ' · refresh failed';
+  metaEl.textContent = note + ' · source: Polymarket Data API';
+}
+
+function renderPnlChart() {
+  const canvas = document.getElementById('pnlCanvas');
+  const emptyEl = document.getElementById('pnlEmpty');
+  const tip = document.getElementById('pnlTip');
+  if (!canvas || !emptyEl) return;
+  const wrap = canvas.parentElement;
+  const cw = Math.max(260, wrap.clientWidth || 800);
+  const ch = wrap.clientHeight || 220;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  if (canvas.width !== Math.round(cw * dpr) || canvas.height !== Math.round(ch * dpr)) {
+    canvas.width = Math.round(cw * dpr);
+    canvas.height = Math.round(ch * dpr);
+  }
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, cw, ch);
+
+  const pts = W.eoa ? pnlWindowPoints() : [];
+  let emptyMsg = '';
+  if (!W.eoa) emptyMsg = 'Connect your wallet to load P&L history';
+  else if (!pts.length) {
+    emptyMsg = W.pnlBusy ? 'Loading P&L history…'
+      : (W.pnlError ? `Couldn't load P&L history (${W.pnlError})` : 'No P&L history for this wallet yet');
+  }
+  if (emptyMsg) {
+    emptyEl.textContent = emptyMsg;
+    emptyEl.style.display = '';
+    canvas.style.visibility = 'hidden';
+    if (tip) tip.style.display = 'none';
+    W.pnlGeom = null;
+    return;
+  }
+  emptyEl.style.display = 'none';
+  canvas.style.visibility = 'visible';
+
+  const cfg = pnlRef();
+  const now = Math.floor(Date.now() / 1000);
+  const x0 = cfg.windowSec ? now - cfg.windowSec : pts[0].t;
+  const x1 = Math.max(now, pts[pts.length - 1].t);
+  const dom = Core.pnlDomain(pts);
+  const padL = 58, padR = 12, padT = 12, padB = 24;
+  const plotL = padL, plotR = cw - padR, plotT = padT, plotB = ch - padB;
+  const sx = t => plotL + ((t - x0) / Math.max(1, x1 - x0)) * (plotR - plotL);
+  const sy = v => plotB - ((v - dom.lo) / Math.max(1e-9, dom.hi - dom.lo)) * (plotB - plotT);
+
+  // horizontal grid + y labels
+  ctx.font = '11px ui-monospace, SFMono-Regular, Menlo, monospace';
+  ctx.textBaseline = 'middle';
+  const yStep = (dom.hi - dom.lo) / 4;
+  for (let i = 0; i <= 4; i++) {
+    const v = dom.lo + yStep * i;
+    const y = sy(v);
+    ctx.strokeStyle = '#1c1c2e';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(plotL, y); ctx.lineTo(plotR, y); ctx.stroke();
+    ctx.fillStyle = '#6b6b85';
+    ctx.textAlign = 'right';
+    ctx.fillText(Core.pnlAxis(v, yStep), plotL - 8, y);
+  }
+  // zero baseline when the domain straddles it
+  if (dom.lo < 0 && dom.hi > 0) {
+    ctx.strokeStyle = '#2c2c44';
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath(); ctx.moveTo(plotL, sy(0)); ctx.lineTo(plotR, sy(0)); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  // x labels
+  ctx.fillStyle = '#6b6b85';
+  ctx.textBaseline = 'top';
+  ctx.textAlign = 'center';
+  const nX = cw < 520 ? 2 : 4;
+  for (let i = 0; i <= nX; i++) {
+    const t = x0 + ((x1 - x0) * i) / nX;
+    const d = new Date(t * 1000);
+    let label;
+    if (cfg.windowSec && cfg.windowSec <= 86400) label = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    else if (cfg.windowSec && cfg.windowSec <= 30 * 86400) label = d.toLocaleDateString([], { month: 'short', day: 'numeric' });
+    else label = d.toLocaleDateString([], { month: 'short', year: '2-digit' });
+    const tx = Math.min(Math.max(sx(t), plotL + 22), plotR - 22);
+    ctx.fillText(label, tx, plotB + 7);
+  }
+
+  const first = pts[0].v, last = pts[pts.length - 1].v;
+  const up = last >= first;
+  const color = up ? '#4ade80' : '#ef4444';
+  const coords = pts.map(p => [sx(p.t), sy(p.v)]);
+
+  // area fill
+  ctx.beginPath();
+  coords.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+  ctx.lineTo(coords[coords.length - 1][0], plotB);
+  ctx.lineTo(coords[0][0], plotB);
+  ctx.closePath();
+  const grad = ctx.createLinearGradient(0, plotT, 0, plotB);
+  grad.addColorStop(0, up ? 'rgba(74,222,128,0.22)' : 'rgba(239,68,68,0.22)');
+  grad.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  // line
+  ctx.beginPath();
+  coords.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = color;
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  ctx.stroke();
+
+  // latest point marker
+  const lx = coords[coords.length - 1][0], ly = coords[coords.length - 1][1];
+  ctx.beginPath(); ctx.arc(lx, ly, 3.5, 0, Math.PI * 2); ctx.fillStyle = color; ctx.fill();
+  ctx.beginPath(); ctx.arc(lx, ly, 7, 0, Math.PI * 2); ctx.strokeStyle = color; ctx.globalAlpha = 0.3; ctx.stroke(); ctx.globalAlpha = 1;
+
+  W.pnlGeom = { pts, coords, plotL, plotR, plotT, plotB, cw, ch };
+
+  if (W.pnlHover >= 0 && W.pnlHover < coords.length) {
+    const i = W.pnlHover;
+    const [hx, hy] = coords[i];
+    ctx.strokeStyle = '#3a3a55';
+    ctx.setLineDash([3, 3]);
+    ctx.beginPath(); ctx.moveTo(hx, plotT); ctx.lineTo(hx, plotB); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.beginPath(); ctx.arc(hx, hy, 4, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill();
+    if (tip) {
+      const p = pts[i];
+      const d = new Date(p.t * 1000);
+      const when = cfg.windowSec && cfg.windowSec >= 7 * 86400
+        ? d.toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })
+        : d.toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+      let html = `<div class="pt-when">${Core.esc(when)}</div>` +
+        `<div class="pt-val ${p.v > 0 ? 'pos' : p.v < 0 ? 'neg' : ''}">${Core.esc(Core.pnlUsd(p.v))}</div>`;
+      if (p.r != null || p.u != null) {
+        html += '<div class="pt-break">';
+        if (p.r != null) html += `<span>Realized ${Core.esc(Core.pnlUsd(p.r))}</span>`;
+        if (p.u != null) html += `<span>Unrealized ${Core.esc(Core.pnlUsd(p.u))}</span>`;
+        if (p.i != null) html += `<span>Income ${Core.esc(Core.pnlUsd(p.i))}</span>`;
+        html += '</div>';
+      }
+      tip.innerHTML = html;
+      tip.style.display = '';
+      const tw = tip.offsetWidth || 150;
+      const th = tip.offsetHeight || 56;
+      tip.style.left = Math.min(Math.max(8, hx - tw / 2), cw - tw - 8) + 'px';
+      tip.style.top = Math.max(4, Math.min(hy - th - 10, ch - th - 4)) + 'px';
+    }
+  } else if (tip) {
+    tip.style.display = 'none';
+  }
+}
+
+function bindPnlChartEvents() {
+  const canvas = document.getElementById('pnlCanvas');
+  if (!canvas || canvas.__pnlBound) return;
+  canvas.__pnlBound = true;
+  const pick = ev => {
+    const g = W.pnlGeom;
+    if (!g || !g.coords.length) return;
+    const rect = canvas.getBoundingClientRect();
+    const cx = ev.touches && ev.touches.length ? ev.touches[0].clientX : ev.clientX;
+    const mx = cx - rect.left;
+    let best = -1, bestD = Infinity;
+    for (let i = 0; i < g.coords.length; i++) {
+      const dx = Math.abs(g.coords[i][0] - mx);
+      if (dx < bestD) { bestD = dx; best = i; }
+    }
+    if (best !== -1 && best !== W.pnlHover) { W.pnlHover = best; renderPnlChart(); }
+  };
+  canvas.addEventListener('mousemove', pick);
+  canvas.addEventListener('touchstart', pick, { passive: true });
+  canvas.addEventListener('touchmove', pick, { passive: true });
+  canvas.addEventListener('mouseleave', () => { if (W.pnlHover !== -1) { W.pnlHover = -1; renderPnlChart(); } });
+  canvas.addEventListener('touchend', () => { if (W.pnlHover !== -1) { W.pnlHover = -1; renderPnlChart(); } });
+  window.addEventListener('resize', () => { renderPnlChart(); });
 }
 
 // ========================================================================
@@ -1611,6 +2155,11 @@ function startPolling() {
     if (W.clock % 3 === 0 && !W.busyPos) refreshPositions();
     if (W.positions.length && !W.busyPos) refreshLivePrices();
     if (W.creds && !W.busyOrd && (W.wsStatus !== 'live' || W.clock % 3 === 0)) refreshOrders();
+    const pcfg = Core.PNL_RANGES[W.pnlRange];
+    const pcache = W.pnlSeries[W.pnlRange];
+    if (pcfg && !pcache && !W.pnlBusy && W.wallet) loadPnlSeries(W.pnlRange);
+    if (pcfg && pcache && Date.now() - pcache.fetchedAt > pcfg.refreshMs && !W.pnlBusy) loadPnlSeries(W.pnlRange);
+    if (W.pnlAnchor) updatePnlLive();
   }, 5000);
 }
 function stopPolling() {
@@ -1631,6 +2180,9 @@ function updateFooter() {
 }
 
 async function initPortfolio() {
+  bindPnlChartEvents();
+  renderPnlHeader();
+  renderPnlChart();
   const p = Core.pickProvider(window.ethereum);
   if (p) {
     W.provider = p;
@@ -1657,7 +2209,9 @@ window.PM = {
   connect: connectRabby, disconnect: disconnectWallet, setWallet,
   refreshPortfolio, refreshPositions, refreshOrders, refreshLivePrices,
   enableOrders: enableOrderTracking, forgetCreds,
-  renderWalletBar, renderOrders, l2Headers, showAllPositions
+  renderWalletBar, renderOrders, l2Headers, showAllPositions,
+  setPnlRange, loadPnlSeries, pnlWindowPoints,
+  renderScannerResults, opportunityUrl
 };
 
 // ========================================================================
@@ -1725,7 +2279,7 @@ async function fetchMarketData() {
       results.push({
         id: mk.id,
         question: mk.title,
-        slug: mk.id,
+        slug: mk.slug || '',
         volume: Number(mk.volume) || 0,
         yesP: 1 - midPrice,
         noP: midPrice,
@@ -2017,6 +2571,22 @@ async function runScanner() {
   }
 }
 
+// Deep link for a scanned opportunity: Polymarket market page when the snapshot
+// carries a slug, otherwise a prefilled markets search (never a dead click).
+function opportunityUrl(c) {
+  if (c && c.slug) return 'https://polymarket.com/market/' + encodeURIComponent(c.slug);
+  const q = (c && (c.question || c.title)) || '';
+  return 'https://polymarket.com/markets' + (q ? '?_q=' + encodeURIComponent(q) : '');
+}
+
+// Row/card click handler: open the market in a new tab. Clicks on a real
+// anchor (keyboard-accessible link inside the row) are left to the browser.
+function openOpportunity(el, ev) {
+  if (ev && ev.target && ev.target.closest && ev.target.closest('a')) return;
+  const href = el && el.getAttribute && el.getAttribute('data-href');
+  if (href) window.open(href, '_blank', 'noopener');
+}
+
 function renderScannerResults(container, candidates, prices) {
   const scalps = candidates.filter(c => c.playType === '💰 SCALP').slice(0, 10);
   const edges = candidates.filter(c => c.playType !== '💰 SCALP').slice(0, 8);
@@ -2056,9 +2626,10 @@ function renderScannerResults(container, candidates, prices) {
       // Truncate question
       let q = c.question || '';
       if (q.length > 50) q = q.substring(0, 47) + '...';
+      const href = opportunityUrl(c);
 
-      html += `<tr>
-        <td style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${(c.question || '').replace(/"/g,'&quot;')}">${q}</td>
+      html += `<tr class="scan-row" data-href="${Core.esc(href)}" onclick="openOpportunity(this, event)">
+        <td style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${Core.esc(c.question || '')}"><a class="scan-link" href="${Core.esc(href)}" target="_blank" rel="noopener">${Core.esc(q)}</a></td>
         <td style="color:#888;">${c.resolveStr}</td>
         <td style="color:#4ade80;font-weight:700;">${(c.noP * 100).toFixed(2)}%</td>
         <td style="color:#4ade80;font-weight:600;">${bookReturn}</td>
@@ -2078,11 +2649,12 @@ function renderScannerResults(container, candidates, prices) {
     for (const c of edges) {
       const upside = c.yesP > 0 ? (1 / c.yesP).toFixed(1) + 'x' : '∞';
       const upsideVal = c.yesP > 0 ? doll(1 / c.yesP) : '∞';
+      const href = opportunityUrl(c);
 
       html += `
-        <div class="scan-card">
+        <a class="scan-card" href="${Core.esc(href)}" target="_blank" rel="noopener">
           <span class="badge ${c.badgeClass}">${c.playLabel}</span>
-          <div class="play-title">${c.question}</div>
+          <div class="play-title">${Core.esc(c.question)}</div>
           <div class="play-meta">Volume: ${c.volume ? '$' + fmtNum(c.volume) : '—'} · Resolves ${c.resolveStr}</div>
           <div class="scan-stats">
             <div class="scan-stat">
@@ -2103,7 +2675,8 @@ function renderScannerResults(container, candidates, prices) {
             </div>
           </div>
           ${c.spotPrice ? `<div class="scan-desc">${c.asset.toUpperCase()} at $${fmtNum(c.spotPrice)} · ${c.playLabel === '💰 Scalp' ? 'Buy No for near-guaranteed return' : 'Small Yes bet for huge upside if thesis is right'}</div>` : ''}
-        </div>
+          <div class="scan-open">Open on Polymarket ↗</div>
+        </a>
       `;
     }
 
@@ -2113,7 +2686,7 @@ function renderScannerResults(container, candidates, prices) {
   // --- SUMMARY ---
   html += `
     <div style="margin-top:20px;padding:14px 18px;background:#12121c;border:1px solid #1e1e30;border-radius:12px;font-size:12px;color:#666;line-height:1.6;">
-      <strong style="color:#888;">How to use:</strong> Scalp plays = buy <strong>No</strong> shares. Low return but near-zero risk — hold to resolution. Asymmetric plays = buy <strong>Yes</strong> shares. Tiny cost, huge payout if you're right.<br>
+      <strong style="color:#888;">How to use:</strong> <strong>Click any opportunity</strong> to open that market on Polymarket in a new tab. Scalp plays = buy <strong>No</strong> shares. Low return but near-zero risk — hold to resolution. Asymmetric plays = buy <strong>Yes</strong> shares. Tiny cost, huge payout if you're right.<br>
       ⚠️ <strong>Always check orderbook depth before placing a trade.</strong> The surface price may not be fillable.
     </div>
   `;
