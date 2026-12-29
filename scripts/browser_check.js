@@ -431,6 +431,9 @@ function hmacReference(ts, method, path) {
     })()`);
     check("ClobAuth typed data domain/primaryType",
       ord.typed && ord.typed.domain.name === "ClobAuthDomain" && ord.typed.domain.version === "1" && ord.typed.domain.chainId === 137 && ord.typed.primaryType === "ClobAuth");
+    check("ClobAuth declares EIP712Domain matching the domain (wallet-side hashing)",
+      ord.typed && Array.isArray(ord.typed.types.EIP712Domain) &&
+      ord.typed.types.EIP712Domain.map(f => f.name + ":" + f.type).join(",") === "name:string,version:string,chainId:uint256");
     check("ClobAuth message fields",
       ord.typed && ord.typed.message.address === EOA && /^\d+$/.test(ord.typed.message.timestamp) &&
       ord.typed.message.nonce === 0 && ord.typed.message.message === "This message attests that I control the given wallet");

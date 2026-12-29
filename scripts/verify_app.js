@@ -84,8 +84,11 @@ check("ClobAuth message shape",
   td.message.address === "0xabc0000000000000000000000000000000000001" &&
   td.message.timestamp === "1798541264" && td.message.nonce === 0 &&
   td.message.message === "This message attests that I control the given wallet");
-check("ClobAuth types omits EIP712Domain (matches Polymarket docs example)",
-  !Object.prototype.hasOwnProperty.call(td.types, "EIP712Domain"));
+// Browser wallets hash via eth-sig-util: a missing EIP712Domain becomes an EMPTY domain type,
+// producing a signature the CLOB rejects with 401 "Invalid L1 Request headers".
+check("ClobAuth declares EIP712Domain explicitly for wallet-side hashing",
+  Array.isArray(td.types.EIP712Domain) &&
+  td.types.EIP712Domain.map(f => f.name + ":" + f.type).join(",") === "name:string,version:string,chainId:uint256");
 
 // normalizePosition — independent fixture, hand-computed expectations
 const posRow = {

@@ -643,10 +643,18 @@ const Core = (function () {
   }
 
   // EIP-712 payload for CLOB L1 auth (docs.polymarket.com/getting-started/api#authentication).
+  // EIP712Domain MUST be declared explicitly: injected wallets (Rabby / MetaMask via
+  // eth-sig-util) sign an EMPTY domain type when it is omitted, producing a digest the
+  // CLOB cannot recover → 401 "Invalid L1 Request headers". Verified against the live API.
   function clobAuthTypedData(address, timestamp, nonce) {
     return {
       domain: { name: 'ClobAuthDomain', version: '1', chainId: 137 },
       types: {
+        EIP712Domain: [
+          { name: 'name', type: 'string' },
+          { name: 'version', type: 'string' },
+          { name: 'chainId', type: 'uint256' }
+        ],
         ClobAuth: [
           { name: 'address', type: 'address' },
           { name: 'timestamp', type: 'string' },
